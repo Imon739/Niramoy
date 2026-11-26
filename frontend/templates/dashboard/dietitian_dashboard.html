@@ -1,0 +1,92 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load static %}
+
+{% block title %}Dietitian Dashboard – Niramoy{% endblock %}
+
+{% block dashboard_content %}
+<div class="welcome-row">
+  <div>
+    <p class="eyebrow">CARE OVERVIEW</p>
+    <h1>Good morning, {{ user_display_name }}</h1>
+    <p>Here's what needs your attention today.</p>
+  </div>
+  <a href="{% url 'nutrition:meal_plans' %}" class="btn btn-primary">
+    {% include 'includes/icons.html' with icon='plus' size=17 %} Create meal plan
+  </a>
+</div>
+
+<div class="metric-grid">
+  <section class="card metric">
+    <div class="metric-top">
+      <span class="iconbox green">{% include 'includes/icons.html' with icon='users' %}</span>
+      <span class="pill pill-gray">Assigned</span>
+    </div>
+    <p>Assigned users</p><div><strong>{{ total_users }}</strong></div>
+  </section>
+  <section class="card metric">
+    <div class="metric-top">
+      <span class="iconbox blue">{% include 'includes/icons.html' with icon='plan' %}</span>
+      <span class="pill pill-gray">Active</span>
+    </div>
+    <p>Active meal plans</p><div><strong>{{ active_plans }}</strong></div>
+  </section>
+  <section class="card metric">
+    <div class="metric-top">
+      <span class="iconbox orange">{% include 'includes/icons.html' with icon='clock' %}</span>
+      <span class="pill pill-orange">Drafts</span>
+    </div>
+    <p>Draft meal plans</p><div><strong>{{ draft_plans }}</strong></div>
+  </section>
+  <section class="card metric">
+    <div class="metric-top">
+      <span class="iconbox purple">{% include 'includes/icons.html' with icon='chat' %}</span>
+      <span class="pill pill-gray">Inbox</span>
+    </div>
+    <p>Unread messages</p><div><strong>{{ unread_msgs }}</strong></div>
+  </section>
+</div>
+
+<div class="dashboard-grid">
+  <section class="card">
+    <div class="card-head">
+      <div><h2>User progress overview</h2><p>Average goal adherence this week</p></div>
+      <a class="link-btn" href="{% url 'accounts:dietitian_users' %}">View users {% include 'includes/icons.html' with icon='arrow' size=16 %}</a>
+    </div>
+    <div class="bar-chart">
+      <div><span style="height:62%"></span><small>Mon</small></div>
+      <div><span style="height:74%"></span><small>Tue</small></div>
+      <div><span style="height:70%"></span><small>Wed</small></div>
+      <div><span style="height:82%"></span><small>Thu</small></div>
+      <div><span style="height:76%"></span><small>Fri</small></div>
+      <div><span style="height:88%"></span><small>Sat</small></div>
+      <div><span style="height:69%"></span><small>Sun</small></div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><div><h2>Quick actions</h2><p>Manage care workflows</p></div></div>
+    <div class="priority-list">
+      <a href="{% url 'accounts:dietitian_users' %}"><span class="iconbox green">{% include 'includes/icons.html' with icon='users' %}</span><p><b>Review assigned users</b><small>Check progress and health logs</small></p>{% include 'includes/icons.html' with icon='arrow' size=17 %}</a>
+      <a href="{% url 'nutrition:meal_plans' %}"><span class="iconbox orange">{% include 'includes/icons.html' with icon='plan' %}</span><p><b>Manage meal plans</b><small>Create or update nutrition schedules</small></p>{% include 'includes/icons.html' with icon='arrow' size=17 %}</a>
+      <a href="{% url 'blog:blog_management' %}"><span class="iconbox green">{% include 'includes/icons.html' with icon='resource' %}</span><p><b>Publish health articles</b><small>Write and manage blog posts</small></p>{% include 'includes/icons.html' with icon='arrow' size=17 %}</a>
+      <a href="{% url 'communication:messages' %}"><span class="iconbox orange">{% include 'includes/icons.html' with icon='chat' %}</span><p><b>Respond to messages</b><small>Chat with your clients</small></p>{% include 'includes/icons.html' with icon='arrow' size=17 %}</a>
+    </div>
+  </section>
+</div>
+
+<section class="card" style="padding:19px">
+  <div class="card-head"><div><h2>Recent user activity</h2><p>Latest updates from your assigned users</p></div></div>
+  <div class="data-table users-table">
+    <div class="table-row table-head"><span>User</span><span>Dietary preference</span><span>Weight</span><span>Status</span><span>Last active</span><span></span></div>
+    {% for u in recent_users %}
+    <div class="table-row">
+      <span class="person-cell"><span class="avatar avatar-sm">{{ u.name|slice:":2"|upper }}</span><span><b>{{ u.name }}</b><small>{{ u.email }}</small></span></span>
+      <span>{{ u.goal }}</span>
+      <span>{{ u.weight }}</span>
+      <span><span class="pill {% if u.status != 'Active' %}pill-gray{% endif %}">{{ u.status }}</span></span>
+      <span>{{ u.last_active }}</span>
+      <span></span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,299 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load static %}
+
+{% block title %}Dashboard – Niramoy{% endblock %}
+
+{% block dashboard_content %}
+<!-- Welcome row -->
+<div class="welcome-row">
+  <div>
+    <p class="eyebrow">{{ current_date_label|default:"SUNDAY, 16 JUNE" }}</p>
+    <h1>Good morning, {{ user_first_name|default:"Alex" }}!</h1>
+    <p>Here's how you're progressing toward your health goals.</p>
+  </div>
+  <div class="streak">
+    <span>{% include 'includes/icons.html' with icon='spark' size=18 %}</span>
+    <div>
+      <b>{{ streak_days|default:"12" }} day streak</b>
+      <small>Keep it going!</small>
+    </div>
+  </div>
+</div>
+
+<!-- Metric cards -->
+<div class="metric-grid">
+  <!-- Calories -->
+  <section class="card metric calorie-status {% if calories_exceeded %}exceeded{% endif %}" id="calorie-metric">
+    <div class="metric-top">
+      <span class="iconbox {% if calories_exceeded %}red{% else %}green{% endif %}">
+        {% if calories_exceeded %}
+          {% include 'includes/icons.html' with icon='bell' %}
+        {% else %}
+          {% include 'includes/icons.html' with icon='meal' %}
+        {% endif %}
+      </span>
+      <span class="pill {% if calories_exceeded %}pill-red{% endif %}">
+        {% if calories_exceeded %}Limit exceeded{% else %}On track{% endif %}
+      </span>
+    </div>
+    <p>Calories consumed</p>
+    <div>
+      <strong>{{ calories_consumed|default:"1,180" }}</strong>
+      <span> / {{ calories_target|default:"2,200" }} kcal</span>
+    </div>
+    <div class="progress">
+      <span style="width: {{ calories_percent|default:"54" }}%; background: {% if calories_exceeded %}#dc5656{% else %}#16a36a{% endif %}"></span>
+    </div>
+    <small>
+      {% if calories_exceeded %}
+        {{ calories_over|default:"0" }} kcal exceeded
+      {% else %}
+        {{ calories_remaining|default:"1,020" }} kcal remaining
+      {% endif %}
+    </small>
+  </section>
+
+  <!-- Water -->
+  <section class="card metric">
+    <div class="metric-top">
+      <span class="iconbox blue">{% include 'includes/icons.html' with icon='water' %}</span>
+      <a class="round-add" href="{% url 'health:water_tracking' %}">{% include 'includes/icons.html' with icon='plus' size=16 %}</a>
+    </div>
+    <p>Water intake</p>
+    <div><strong>{{ water_current|default:"1.5" }}</strong><span> / {{ water_goal|default:"2.5" }} L</span></div>
+    <div class="progress"><span style="width: {{ water_percent|default:"60" }}%; background: #3989e8"></span></div>
+    <small>{{ water_remaining|default:"4" }} more glasses today</small>
+  </section>
+
+  <!-- Sleep -->
+  <section class="card metric">
+    <div class="metric-top">
+      <span class="iconbox purple">{% include 'includes/icons.html' with icon='moon' %}</span>
+      <span class="pill pill-blue">{{ sleep_quality|default:"Good" }}</span>
+    </div>
+    <p>Last night's sleep</p>
+    <div><strong>{{ sleep_hours|default:"7h 30m" }}</strong></div>
+    <div class="progress"><span style="width: {{ sleep_percent|default:"88" }}%; background: #7c6be8"></span></div>
+    <small>{{ sleep_note|default:"30 min above weekly avg." }}</small>
+  </section>
+
+  <!-- Weight -->
+  <section class="card metric">
+    <div class="metric-top">
+      <span class="iconbox orange">{% include 'includes/icons.html' with icon='scale' %}</span>
+      <span class="pill pill-orange">{{ weight_change|default:"-1.4 kg" }}</span>
+    </div>
+    <p>Current weight</p>
+    <div><strong>{{ weight_current|default:"72.0" }}</strong><span> kg</span></div>
+    <div class="progress"><span style="width: {{ weight_percent|default:"36" }}%; background: #e99d3d"></span></div>
+    <small>{{ weight_remaining|default:"4" }} kg to your target</small>
+  </section>
+</div>
+
+<!-- Calories donut + Next meal -->
+<div class="dashboard-grid">
+  <section class="card calorie-card" style="padding:19px">
+    <div class="card-head">
+      <div>
+        <h2>Today's calories</h2>
+        <p>Your daily calorie breakdown</p>
+      </div>
+      <a class="link-btn" href="{% url 'health:meal_tracking' %}">View details {% include 'includes/icons.html' with icon='arrow' size=16 %}</a>
+    </div>
+    <div class="calorie-body">
+      <div class="donut" style="background: conic-gradient(#16a36a {{ calories_donut_percent|default:"54" }}%, #e8f3ed 0)">
+        <div><strong>{{ calories_consumed|default:"1,180" }}</strong><span>kcal eaten</span></div>
+      </div>
+      <div class="macro-list">
+        <div>
+          <span class="macro-dot protein"></span>
+          <p><b>Protein</b><small>{{ protein_progress|default:"88 of 120 g" }}</small></p>
+          <strong>{{ protein_percent|default:"73" }}%</strong>
+        </div>
+        <div>
+          <span class="macro-dot carbs"></span>
+          <p><b>Carbs</b><small>{{ carbs_progress|default:"162 of 250 g" }}</small></p>
+          <strong>{{ carbs_percent|default:"65" }}%</strong>
+        </div>
+        <div>
+          <span class="macro-dot fat"></span>
+          <p><b>Fats</b><small>{{ fats_progress|default:"46 of 70 g" }}</small></p>
+          <strong>{{ fats_percent|default:"66" }}%</strong>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card next-meal" style="padding:19px">
+    <div class="card-head">
+      <div>
+        <h2>Next meal</h2>
+        <p>{{ next_meal_type|default:"Dinner" }} · {{ next_meal_time|default:"7:30 PM" }}</p>
+      </div>
+      <span class="iconbox mint">{% include 'includes/icons.html' with icon='clock' %}</span>
+    </div>
+    <div class="meal-preview">
+      <div class="food-illustration">{% include 'includes/icons.html' with icon='meal' size=28 %}</div>
+      <div>
+        <h3>{{ next_meal_name|default:"Grilled salmon bowl" }}</h3>
+        <p>{{ next_meal_desc|default:"Salmon, brown rice, greens & avocado" }}</p>
+        <div>
+          <span class="pill">{{ next_meal_calories|default:"520" }} kcal</span>
+          <span>{{ next_meal_protein|default:"32g" }} protein</span>
+        </div>
+      </div>
+    </div>
+    <a href="{% url 'nutrition:nutrition' %}" class="btn btn-soft">
+      {% include 'includes/icons.html' with icon='plan' size=17 %} View meal plan
+    </a>
+  </section>
+</div>
+
+<!-- Weight progress + Today's meals -->
+<div class="dashboard-grid bottom">
+  <section class="card" style="padding:19px">
+    <div class="card-head">
+      <div>
+        <h2>Weight progress</h2>
+        <p>You're making steady progress</p>
+      </div>
+      <div class="segmented" id="weight-period">
+        <button class="active" data-period="1M">1M</button>
+        <button data-period="3M">3M</button>
+        <button data-period="6M">6M</button>
+      </div>
+    </div>
+    <div class="weight-meta">
+      <div><small>STARTING</small><b>{{ weight_start|default:"75.4 kg" }}</b></div>
+      {% include 'includes/icons.html' with icon='arrow' %}
+      <div><small>CURRENT</small><b>{{ weight_current_display|default:"72.0 kg" }}</b></div>
+      <div class="target"><small>TARGET</small><b>{{ weight_target|default:"68.0 kg" }}</b></div>
+    </div>
+    <div class="chart-wrap">
+      <svg viewBox="0 0 560 165" preserveAspectRatio="none" class="line-chart">
+        <defs><linearGradient id="fill-weight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16a36a" stop-opacity=".2"/><stop offset="1" stop-color="#16a36a" stop-opacity="0"/></linearGradient></defs>
+        <line x1="0" x2="560" y1="25" y2="25" stroke="#e9eeec" stroke-dasharray="4 5"/>
+        <line x1="0" x2="560" y1="60" y2="60" stroke="#e9eeec" stroke-dasharray="4 5"/>
+        <line x1="0" x2="560" y1="95" y2="95" stroke="#e9eeec" stroke-dasharray="4 5"/>
+        <line x1="0" x2="560" y1="130" y2="130" stroke="#e9eeec" stroke-dasharray="4 5"/>
+        <polygon points="10,35 70,47 130,66 190,62 250,80 310,92 370,107 430,122 490,136 550,145 550,160 10,160" fill="url(#fill-weight)"/>
+        <polyline points="10,35 70,47 130,66 190,62 250,80 310,92 370,107 430,122 490,136 550,145" fill="none" stroke="#16a36a" stroke-width="3" vector-effect="non-scaling-stroke"/>
+        <circle cx="10" cy="35" r="4" fill="white" stroke="#16a36a" stroke-width="2"/>
+        <circle cx="70" cy="47" r="4" fill="white" stroke="#16a36a" stroke-width="2"/>
+        <circle cx="130" cy="66" r="4" fill="white" stroke="#16a36a" stroke-width="2"/>
+        <circle cx="190" cy="62" r="4" fill="white" stroke="#16a36a" stroke-width="2"/>
+        <circle cx="250" cy="80" r="4" fill="white" stroke="#16a36a" stroke-width="2"/>
+        <circle cx="310" cy="92" r="4" fill="white" stroke="#16a36a" stroke-width="2"/>
+        <circle cx="370" cy="107" r="4" fill="white" stroke="#16a36a" stroke-width="2"/>
+        <circle cx="430" cy="122" r="4" fill="white" stroke="#16a36a" stroke-width="2"/>
+        <circle cx="490" cy="136" r="4" fill="white" stroke="#16a36a" stroke-width="2"/>
+        <circle cx="550" cy="145" r="4" fill="white" stroke="#16a36a" stroke-width="2"/>
+      </svg>
+      <div class="chart-labels"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+    </div>
+  </section>
+
+  <section class="card" style="padding:19px">
+    <div class="card-head">
+      <div>
+        <h2>Today's meals</h2>
+        <p>{{ meals_logged|default:"3" }} of 4 meals logged</p>
+      </div>
+      <a class="link-btn" href="{% url 'health:meal_tracking' %}">Add meal {% include 'includes/icons.html' with icon='plus' size=16 %}</a>
+    </div>
+    <div class="meal-list">
+      {% for meal in todays_meals %}
+      <div class="{% if meal.muted %}muted-meal{% endif %}">
+        <span class="meal-time">{{ meal.time }}<small>{{ meal.period }}</small></span>
+        <span class="meal-check">{% include 'includes/icons.html' with icon=meal.icon size=15 %}</span>
+        <p><b>{{ meal.type }}</b><small>{{ meal.food }}</small></p>
+        <strong>{{ meal.calories }}</strong>
+      </div>
+      {% empty %}
+      <div>
+        <span class="meal-time">8:10<small>AM</small></span>
+        <span class="meal-check">{% include 'includes/icons.html' with icon='check' size=15 %}</span>
+        <p><b>Breakfast</b><small>Oatmeal with banana &amp; milk</small></p>
+        <strong>380 kcal</strong>
+      </div>
+      <div>
+        <span class="meal-time">12:35<small>AM</small></span>
+        <span class="meal-check">{% include 'includes/icons.html' with icon='check' size=15 %}</span>
+        <p><b>Lunch</b><small>Grilled chicken rice bowl</small></p>
+        <strong>610 kcal</strong>
+      </div>
+      <div>
+        <span class="meal-time">4:20<small>AM</small></span>
+        <span class="meal-check">{% include 'includes/icons.html' with icon='check' size=15 %}</span>
+        <p><b>Snack</b><small>Greek yogurt &amp; almonds</small></p>
+        <strong>190 kcal</strong>
+      </div>
+      <div class="muted-meal">
+        <span class="meal-time">7:30<small>PM</small></span>
+        <span class="meal-check">{% include 'includes/icons.html' with icon='plus' size=15 %}</span>
+        <p><b>Dinner</b><small>Not logged yet</small></p>
+        <strong>—</strong>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<!-- Habit insights -->
+<section class="card habit-insights {% if calories_exceeded or snack_warning %}has-warning{% endif %}">
+  <div class="card-head">
+    <div>
+      <h2>Eating Habits &amp; Insights</h2>
+      <p>Live indicators calculated from today's meal log</p>
+    </div>
+  </div>
+  <div class="insight-grid">
+    <div>
+      <span class="iconbox {% if calories_exceeded %}red{% else %}green{% endif %}">
+        {% if calories_exceeded %}
+          {% include 'includes/icons.html' with icon='bell' %}
+        {% else %}
+          {% include 'includes/icons.html' with icon='check' %}
+        {% endif %}
+      </span>
+      <p>
+        <b>{{ calories_consumed|default:"1,180" }} kcal today</b>
+        <small>{% if calories_exceeded %}Your calorie consumption is higher than your daily target.{% else %}{{ calories_remaining|default:"1,020" }} kcal remain in your daily target.{% endif %}</small>
+      </p>
+    </div>
+    <div>
+      <span class="iconbox {% if snack_warning %}red{% else %}orange{% endif %}">
+        {% include 'includes/icons.html' with icon='food' %}
+      </span>
+      <p>
+        <b>{{ snack_count|default:"1" }} snack{{ snack_count|default:"1"|pluralize }} logged today</b>
+        <small>{% if snack_warning %}Frequent snacking detected today.{% else %}Snack frequency is within your usual range.{% endif %}</small>
+      </p>
+    </div>
+    <div>
+      <span class="iconbox {% if high_cal_count %}orange{% else %}green{% endif %}">
+        {% include 'includes/icons.html' with icon='meal' %}
+      </span>
+      <p>
+        <b>{{ high_cal_count|default:"0" }} high-calorie meal{{ high_cal_count|default:"0"|pluralize }}</b>
+        <small>{% if high_cal_count %}One repeated lunch pattern was detected this week.{% else %}No unusual eating pattern detected.{% endif %}</small>
+      </p>
+    </div>
+  </div>
+  <div class="weekly-habits">
+    {% for day in weekly_habits %}
+    <div>
+      <span><i style="height: {{ day.percent }}%" class="{% if day.over %}over{% endif %}"></i></span>
+      <small>{{ day.label }}</small>
+    </div>
+    {% empty %}
+    {% for d in "MTWTFSS" %}
+    <div>
+      <span><i style="height: {% widthratio forloop.counter 7 100 %}%"></i></span>
+      <small>{{ forloop.counter|add:"-1"|divisibleby:1 }}</small>
+    </div>
+    {% endfor %}
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

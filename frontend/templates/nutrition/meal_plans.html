@@ -1,0 +1,142 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load static %}
+
+{% block title %}Meal Plans – Niramoy{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-heading">
+  <div>
+    <h1>Meal plans</h1>
+    <p>Create, review, and assign personalized nutrition schedules.</p>
+  </div>
+  <button class="btn btn-primary" onclick="openPlanModal()">
+    {% include 'includes/icons.html' with icon='plus' size=17 %} Create meal plan
+  </button>
+</div>
+
+<div class="workflow-strip">
+  <div><span>1</span><b>Select user</b>{% include 'includes/icons.html' with icon='arrow' size=15 %}</div>
+  <div><span>2</span><b>Build schedule</b>{% include 'includes/icons.html' with icon='arrow' size=15 %}</div>
+  <div><span>3</span><b>Review nutrition</b>{% include 'includes/icons.html' with icon='arrow' size=15 %}</div>
+  <div><span>4</span><b>Assign plan</b></div>
+</div>
+
+<div class="plan-card-grid">
+  {% for p in plans %}
+  <section class="card manage-plan">
+    <div class="card-head">
+      <span class="pill {% if p.status == 'draft' %}pill-gray{% elif p.status == 'completed' %}pill-blue{% endif %}">{{ p.get_status_display }}</span>
+      <form method="post" style="display:inline">
+        {% csrf_token %}
+        <input type="hidden" name="plan_id" value="{{ p.id }}">
+        <button type="submit" name="action" value="toggle_status" aria-label="Change status" style="border:0;background:transparent">
+          {% include 'includes/icons.html' with icon='more' %}
+        </button>
+      </form>
+    </div>
+    <span class="iconbox green">{% include 'includes/icons.html' with icon='plan' size=24 %}</span>
+    <h3>{{ p.title }}</h3>
+    <p>
+      <span class="avatar avatar-sm">{{ p.assigned_to.username|slice:":2"|upper|default:"US" }}</span>
+      {{ p.assigned_to.profile.full_name|default:p.assigned_to.username|default:"Unassigned" }}
+    </p>
+    <div>
+      <span><small>DATES</small><b>{{ p.start_date|default:"—" }} – {{ p.end_date|default:"—" }}</b></span>
+      <span><small>DAILY TARGET</small><b>{{ p.daily_calorie_target }} kcal</b></span>
+    </div>
+    <div class="plan-actions">
+      <button type="button" class="btn btn-soft" onclick="editPlanModal({{ p.id }}, '{{ p.title|escapejs }}', '{{ p.assigned_to_id|default:'' }}', '{{ p.start_date|date:'Y-m-d' }}', '{{ p.end_date|date:'Y-m-d' }}', '{{ p.daily_calorie_target }}', '{{ p.notes|escapejs }}')">
+        {% include 'includes/icons.html' with icon='edit' size=16 %} Edit
+      </button>
+      <form method="post" style="display:inline">
+        {% csrf_token %}
+        <input type="hidden" name="plan_id" value="{{ p.id }}">
+        <button type="submit" name="action" value="delete" aria-label="Delete plan" style="padding:8px 10px;border:1px solid #e4e9e6;border-radius:8px;color:#a15a5a;background:white">
+          {% include 'includes/icons.html' with icon='trash' size=17 %}
+        </button>
+      </form>
+    </div>
+  </section>
+  {% empty %}
+  <div class="card empty-state" style="grid-column:1/-1">No meal plans created yet. Click "Create meal plan" to get started.</div>
+  {% endfor %}
+</div>
+
+<!-- Create/Edit Meal Plan Modal -->
+<div class="modal-backdrop" id="plan-modal" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-head">
+      <div><h2 id="plan-modal-title">Create personalized meal plan</h2><p>Complete the details below.</p></div>
+      <button onclick="document.getElementById('plan-modal').style.display='none'">{% include 'includes/icons.html' with icon='close' %}</button>
+    </div>
+    <form method="post" class="form-grid two">
+      {% csrf_token %}
+      <input type="hidden" name="plan_id" id="plan-id-input">
+      <label>Meal plan title<input name="title" id="plan-title-input" required placeholder="e.g. Balanced nutrition plan"></label>
+      <label>Select assigned user
+        <select name="assigned_to" id="plan-user-input">
+          {% for u in client_users %}
+          <option value="{{ u.id }}">{{ u.profile.full_name|default:u.username }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Start date<input name="start_date" id="plan-start-input" type="date" required></label>
+      <label>End date<input name="end_date" id="plan-end-input" type="date" required></label>
+      <label class="full">Daily calorie target<input name="daily_calorie_target" id="plan-target-input" type="number" min="1000" required value="2200"></label>
+
+      <fieldset class="meal-editor full"><legend>Breakfast</legend>
+        <label>Food<input name="Breakfast-food" required value="Oatmeal with berries"></label>
+        <label>Quantity<input name="Breakfast-qty" required value="1 serving"></label>
+        <label>Calories<input name="Breakfast-calories" type="number" required value="380"></label>
+        <label>Protein (g)<input name="Breakfast-protein" type="number" value="14"></label>
+      </fieldset>
+      <fieldset class="meal-editor full"><legend>Lunch</legend>
+        <label>Food<input name="Lunch-food" required value="Chicken quinoa bowl"></label>
+        <label>Quantity<input name="Lunch-qty" required value="1 bowl"></label>
+        <label>Calories<input name="Lunch-calories" type="number" required value="560"></label>
+        <label>Protein (g)<input name="Lunch-protein" type="number" value="42"></label>
+      </fieldset>
+      <fieldset class="meal-editor full"><legend>Dinner</legend>
+        <label>Food<input name="Dinner-food" required value="Baked salmon with greens"></label>
+        <label>Quantity<input name="Dinner-qty" required value="150 g + greens"></label>
+        <label>Calories<input name="Dinner-calories" type="number" required value="520"></label>
+        <label>Protein (g)<input name="Dinner-protein" type="number" value="38"></label>
+      </fieldset>
+      <fieldset class="meal-editor full"><legend>Snack</legend>
+        <label>Food<input name="Snack-food" required value="Greek yogurt and almonds"></label>
+        <label>Quantity<input name="Snack-qty" required value="180 g"></label>
+        <label>Calories<input name="Snack-calories" type="number" required value="190"></label>
+        <label>Protein (g)<input name="Snack-protein" type="number" value="16"></label>
+      </fieldset>
+
+      <label class="full">Dietary instructions<textarea name="notes" id="plan-notes-input" required placeholder="Add portion, allergy, and preparation guidance..."></textarea></label>
+      <div class="modal-actions full">
+        <button type="button" class="btn btn-ghost" onclick="document.getElementById('plan-modal').style.display='none'">Cancel</button>
+        <button class="btn btn-soft" name="action" value="draft" type="submit">Save as draft</button>
+        <button class="btn btn-primary" name="action" value="assign" type="submit">{% include 'includes/icons.html' with icon='check' size=16 %} Assign meal plan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openPlanModal() {
+  document.getElementById('plan-modal-title').textContent = 'Create personalized meal plan';
+  document.getElementById('plan-id-input').value = '';
+  document.getElementById('plan-title-input').value = '';
+  document.getElementById('plan-notes-input').value = '';
+  document.getElementById('plan-modal').style.display = 'grid';
+}
+function editPlanModal(id, title, userId, start, end, target, notes) {
+  document.getElementById('plan-modal-title').textContent = 'Edit personalized meal plan';
+  document.getElementById('plan-id-input').value = id;
+  document.getElementById('plan-title-input').value = title;
+  if (userId) document.getElementById('plan-user-input').value = userId;
+  if (start) document.getElementById('plan-start-input').value = start;
+  if (end) document.getElementById('plan-end-input').value = end;
+  document.getElementById('plan-target-input').value = target;
+  document.getElementById('plan-notes-input').value = notes;
+  document.getElementById('plan-modal').style.display = 'grid';
+}
+</script>
+{% endblock %}

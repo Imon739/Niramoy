@@ -1,0 +1,60 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load static %}
+
+{% block title %}Messages – Niramoy{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-heading">
+  <div>
+    <h1>Messages</h1>
+    <p>Stay connected with your care team.</p>
+  </div>
+</div>
+
+<section class="card chat-shell">
+  <aside>
+    <div class="search-small">
+      {% include 'includes/icons.html' with icon='search' size=16 %}
+      <input placeholder="Search messages">
+    </div>
+    {% for c in conversations %}
+    <a href="?conv={{ c.id }}" class="conversation {% if c.active %}active{% endif %}">
+      <span class="avatar">{{ c.initials }}</span>
+      <p><b>{{ c.name }}</b><small>{{ c.preview }}</small></p>
+      <span><i></i>{{ c.time }}</span>
+    </a>
+    {% empty %}
+    <div class="empty-state">No conversations yet.</div>
+    {% endfor %}
+  </aside>
+
+  <div class="chat-main">
+    <header>
+      <span class="avatar">{{ active_other_initials }}</span>
+      <div><b>{{ active_other_name }}</b><small><i></i> Online</small></div>
+    </header>
+    <div class="messages" id="chat-messages">
+      <div class="day-label">CONVERSATION</div>
+      {% for m in chat_messages %}
+      <div class="bubble {% if m.mine %}mine{% endif %}">
+        <p>{{ m.text }}</p>
+        <span>{{ m.time }}</span>
+      </div>
+      {% empty %}
+      <div class="empty-state">Start the conversation by sending a message below.</div>
+      {% endfor %}
+    </div>
+    {% if active_conv %}
+    <form method="post" class="composer">
+      {% csrf_token %}
+      <input name="content" placeholder="Write a message..." required autocomplete="off">
+      <button type="submit" class="btn btn-primary">Send {% include 'includes/icons.html' with icon='arrow' size=17 %}</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+<script>
+const box = document.getElementById('chat-messages');
+if (box) box.scrollTop = box.scrollHeight;
+</script>
+{% endblock %}

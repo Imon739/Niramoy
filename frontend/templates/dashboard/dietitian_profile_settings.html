@@ -1,0 +1,78 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load static %}
+
+{% block title %}Profile & Settings – Niramoy{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-heading">
+  <div>
+    <h1>Profile &amp; Settings</h1>
+    <p>Manage your professional information and account preferences.</p>
+  </div>
+</div>
+
+<div class="report-tabs">
+  <button class="active" id="tab-btn-profile" onclick="switchDietitianTab('profile')">Profile</button>
+  <button id="tab-btn-settings" onclick="switchDietitianTab('settings')">Settings</button>
+</div>
+
+<div id="tab-profile">
+  <div class="profile-grid">
+    <section class="card">
+      <div class="profile-title">
+        <span class="avatar avatar-lg">{{ user_initials }}</span>
+        <div><h2>{{ user_display_name }}</h2><p>{{ dietitian_profile.specialization|default:"Clinical Dietitian" }}</p></div>
+        <span class="pill">{% if dietitian_profile.is_verified %}Verified{% else %}Pending{% endif %}</span>
+      </div>
+      <div class="professional-summary">
+        <b>{{ dietitian_profile.years_of_experience }} years</b><span>Professional experience</span>
+        <b>{{ dietitian_profile.license_number|default:"RD-NIRAMOY" }}</b><span>License</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Professional information</h2>
+      <form method="post" class="form-grid two">
+        {% csrf_token %}
+        <label>Full name<input name="full_name" value="{{ profile.full_name }}"></label>
+        <label>Email<input value="{{ user.email }}" disabled></label>
+        <label>Phone number<input name="phone" value="{{ profile.phone }}"></label>
+        <label>License number<input name="license_number" value="{{ dietitian_profile.license_number }}"></label>
+        <label>Specialization<input name="specialization" value="{{ dietitian_profile.specialization }}"></label>
+        <label>Years of experience<input type="number" name="years_of_experience" value="{{ dietitian_profile.years_of_experience }}"></label>
+        <label class="full">Professional bio<textarea name="bio">{{ dietitian_profile.bio }}</textarea></label>
+        <div class="full"><button type="submit" class="btn btn-primary">{% include 'includes/icons.html' with icon='edit' size=16 %} Save profile</button></div>
+      </form>
+    </section>
+  </div>
+</div>
+
+<div id="tab-settings" style="display:none">
+  <div class="settings-list">
+    <section class="card">
+      <span class="iconbox green">{% include 'includes/icons.html' with icon='user' %}</span>
+      <p><b>Account settings</b><small>Email ({{ user.email }}), language, and account details</small></p>
+      <button class="btn btn-ghost" onclick="switchDietitianTab('profile')">Manage</button>
+    </section>
+    <section class="card">
+      <span class="iconbox blue">{% include 'includes/icons.html' with icon='bell' %}</span>
+      <p><b>Notification preferences</b><small>Email and in-app care alerts</small></p>
+      <button class="toggle-row on" onclick="this.classList.toggle('on')"><span><i></i></span>Enabled</button>
+    </section>
+    <section class="card">
+      <span class="iconbox red">{% include 'includes/icons.html' with icon='logout' %}</span>
+      <p><b>Sign out of NIRAMOY</b><small>End your current secure session</small></p>
+      <a href="{% url 'accounts:logout' %}" class="btn btn-danger">Logout</a>
+    </section>
+  </div>
+</div>
+
+<script>
+function switchDietitianTab(tab) {
+  document.getElementById('tab-profile').style.display = tab === 'profile' ? 'block' : 'none';
+  document.getElementById('tab-settings').style.display = tab === 'settings' ? 'block' : 'none';
+  document.getElementById('tab-btn-profile').classList.toggle('active', tab === 'profile');
+  document.getElementById('tab-btn-settings').classList.toggle('active', tab === 'settings');
+}
+</script>
+{% endblock %}
