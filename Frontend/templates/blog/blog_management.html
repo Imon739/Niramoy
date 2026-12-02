@@ -7,9 +7,9 @@
 <div class="page-heading">
   <div>
     <h1>Blog Management</h1>
-    <p>Write, edit, and publish trusted health articles for NIRAMOY users.</p>
+    <p>Create and publish trusted health content for NIRAMOY users.</p>
   </div>
-  <button class="btn btn-primary" onclick="openBlogModal()">
+  <button type="button" class="btn btn-primary" disabled style="opacity:0.6;cursor:not-allowed;">
     {% include 'includes/icons.html' with icon='plus' size=17 %} Create blog post
   </button>
 </div>
@@ -34,26 +34,14 @@
 </div>
 
 <section class="card blog-manager">
-  <form method="get" class="table-tools">
+  <div class="table-tools">
     <div class="search-box">
       {% include 'includes/icons.html' with icon='search' %}
-      <input name="q" value="{{ query }}" placeholder="Search articles...">
+      <input placeholder="Search articles..." disabled>
     </div>
-    <select name="category" onchange="this.form.submit()">
-      <option value="All">All categories</option>
-      <option value="nutrition" {% if filter_category == 'nutrition' %}selected{% endif %}>Nutrition</option>
-      <option value="fitness" {% if filter_category == 'fitness' %}selected{% endif %}>Fitness</option>
-      <option value="mental_health" {% if filter_category == 'mental_health' %}selected{% endif %}>Mental Health</option>
-      <option value="wellness" {% if filter_category == 'wellness' %}selected{% endif %}>Wellness</option>
-      <option value="recipes" {% if filter_category == 'recipes' %}selected{% endif %}>Recipes</option>
-      <option value="tips" {% if filter_category == 'tips' %}selected{% endif %}>Health Tips</option>
-    </select>
-    <select name="status" onchange="this.form.submit()">
-      <option value="All">All statuses</option>
-      <option value="Published" {% if filter_status == 'Published' %}selected{% endif %}>Published</option>
-      <option value="Draft" {% if filter_status == 'Draft' %}selected{% endif %}>Draft</option>
-    </select>
-  </form>
+    <select disabled><option>All categories</option></select>
+    <select disabled><option>All statuses</option></select>
+  </div>
 
   <div class="article-list">
     {% for post in posts %}
@@ -65,85 +53,19 @@
       {% endif %}
       <p>
         <b>{{ post.title }}</b>
-        <small>{{ post.get_category_display }} · {{ post.created_at|date:"M d, Y" }}{% if post.tags %} · {{ post.tags }}{% endif %}</small>
+        <small>{{ post.get_category_display }} · {{ post.created_at|date:"M d, Y" }}</small>
       </p>
-      <form method="post" style="display:inline">
-        {% csrf_token %}
-        <input type="hidden" name="post_id" value="{{ post.id }}">
-        <button type="submit" name="action" value="toggle_status" class="pill {% if post.status != 'published' %}pill-gray{% endif %}" style="border:0;cursor:pointer;" title="Click to toggle Published/Draft">
-          {{ post.get_status_display }}
-        </button>
-      </form>
-      {% if post.status == 'published' %}
-      <a href="{% url 'blog:blog_detail' post.slug %}" class="btn btn-soft">View</a>
-      {% endif %}
-      <button type="button" class="btn btn-ghost" onclick="editBlogModal({{ post.id }}, '{{ post.title|escapejs }}', '{{ post.category }}', '{{ post.excerpt|escapejs }}', '{{ post.content|escapejs }}', '{{ post.tags|escapejs }}')">
+      <span class="pill {% if post.status != 'published' %}pill-gray{% endif %}">{{ post.get_status_display }}</span>
+      <button type="button" class="btn btn-ghost" disabled style="opacity:0.6;cursor:not-allowed;">
         {% include 'includes/icons.html' with icon='edit' size=15 %} Edit
       </button>
-      <form method="post" style="display:inline">
-        {% csrf_token %}
-        <input type="hidden" name="post_id" value="{{ post.id }}">
-        <button type="submit" name="action" value="delete" class="delete-icon" title="Delete post">{% include 'includes/icons.html' with icon='trash' size=16 %}</button>
-      </form>
+      <button type="button" class="delete-icon" disabled style="opacity:0.5;cursor:not-allowed;">
+        {% include 'includes/icons.html' with icon='trash' size=16 %}
+      </button>
     </div>
     {% empty %}
-    <div class="empty-state">No blog posts match your filters. Click "Create blog post" to write your first article.</div>
+    <div class="empty-state">Blog writing is disabled in this version.</div>
     {% endfor %}
   </div>
 </section>
-
-<div class="modal-backdrop" id="blog-modal" style="display:none" onclick="if(event.target===this)this.style.display='none'">
-  <div class="modal" onclick="event.stopPropagation()">
-    <div class="modal-head">
-      <div><h2 id="blog-modal-title">Create blog post</h2><p>Write and publish evidence-based nutrition guidance.</p></div>
-      <button onclick="document.getElementById('blog-modal').style.display='none'">{% include 'includes/icons.html' with icon='close' %}</button>
-    </div>
-    <form method="post" enctype="multipart/form-data" class="form-grid two">
-      {% csrf_token %}
-      <input type="hidden" name="post_id" id="blog-id-input">
-      <label class="full">Blog title<input name="title" id="blog-title-input" required placeholder="Enter a clear article title"></label>
-      <label>Article category
-        <select name="category" id="blog-category-input">
-          <option value="nutrition">Nutrition</option>
-          <option value="fitness">Fitness</option>
-          <option value="mental_health">Mental Health</option>
-          <option value="wellness">Wellness</option>
-          <option value="recipes">Recipes</option>
-          <option value="tips">Health Tips</option>
-        </select>
-      </label>
-      <label>Tags (comma-separated)<input name="tags" id="blog-tags-input" placeholder="e.g. hydration, protein, habits"></label>
-      <label class="full">Cover image upload (JPG, PNG, WEBP, max 5MB)<input type="file" name="cover_image" accept=".jpg,.jpeg,.png,.webp,image/*"></label>
-      <label class="full">Short description<textarea name="excerpt" id="blog-excerpt-input" required placeholder="Summarize the article in 1–2 sentences..."></textarea></label>
-      <label class="full">Main article content (separate paragraphs with blank lines)<textarea class="article-editor" name="content" id="blog-content-input" required placeholder="Write the full article..."></textarea></label>
-      <div class="modal-actions full">
-        <button type="button" class="btn btn-ghost" onclick="document.getElementById('blog-modal').style.display='none'">Cancel</button>
-        <button class="btn btn-soft" name="action" value="draft" type="submit">Save as draft</button>
-        <button class="btn btn-primary" name="action" value="publish" type="submit">Publish article</button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<script>
-function openBlogModal() {
-  document.getElementById('blog-modal-title').textContent = 'Create blog post';
-  document.getElementById('blog-id-input').value = '';
-  document.getElementById('blog-title-input').value = '';
-  document.getElementById('blog-tags-input').value = '';
-  document.getElementById('blog-excerpt-input').value = '';
-  document.getElementById('blog-content-input').value = '';
-  document.getElementById('blog-modal').style.display = 'grid';
-}
-function editBlogModal(id, title, cat, excerpt, content, tags) {
-  document.getElementById('blog-modal-title').textContent = 'Edit blog post';
-  document.getElementById('blog-id-input').value = id;
-  document.getElementById('blog-title-input').value = title;
-  document.getElementById('blog-category-input').value = cat;
-  document.getElementById('blog-tags-input').value = tags || '';
-  document.getElementById('blog-excerpt-input').value = excerpt;
-  document.getElementById('blog-content-input').value = content;
-  document.getElementById('blog-modal').style.display = 'grid';
-}
-</script>
 {% endblock %}

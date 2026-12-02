@@ -172,28 +172,25 @@ class NiramoyWorkflowTests(TestCase):
             r = self.client.get(path)
             self.assertEqual(r.status_code, 200, f"API failed on {path}")
 
-    def test_second_admin_email_and_blog_and_meal_edit(self):
+    def test_second_admin_email_and_partial_disabled_features_and_meal_edit(self):
         # 2nd admin email recognized from env
         adm2 = User.objects.filter(email='brainrot115599@gmail.com').first()
         self.assertIsNotNone(adm2)
         self.assertEqual(adm2.profile.role, 'admin')
         self.assertEqual(get_redirect_url_for_user(adm2), reverse('health:admin_dashboard'))
 
-        # Dietitian blog creation + publish + user search
+        # Blog management UI renders disabled Create button; write API blocked
         self.client.login(username='drmaya', password='diet123')
-        self.client.post(reverse('blog:blog_management'), {
-            'title': 'High Fiber Breakfast Ideas',
-            'category': 'nutrition',
-            'tags': 'fiber, breakfast',
-            'excerpt': 'Quick morning bowls for steady energy.',
-            'content': 'Start your morning with oats and chia seeds.\n\nPair with fresh berries.',
-            'action': 'publish',
-        })
-        self.assertTrue(BlogPost.objects.filter(title='High Fiber Breakfast Ideas', status='published').exists())
+        blog_mgmt = self.client.get(reverse('blog:blog_management'))
+        self.assertEqual(blog_mgmt.status_code, 200)
+        self.assertContains(blog_mgmt, 'Create blog post')
+        self.assertEqual(self.client.post('/api/blog/manage/', {'title': 'Test'}).status_code, 405)
 
+        # Chat UI renders disabled Send button
         self.client.login(username='alex', password='user123')
-        blog_res = self.client.get(reverse('blog:health_blog') + '?q=Fiber')
-        self.assertContains(blog_res, 'High Fiber Breakfast Ideas')
+        chat_res = self.client.get(reverse('communication:chat'))
+        self.assertEqual(chat_res.status_code, 200)
+        self.assertContains(chat_res, 'Send')
 
         # Meal edit updates existing entry instead of creating duplicate
         meal = MealEntry.objects.filter(user__username='alex').first()
@@ -208,24 +205,6 @@ class NiramoyWorkflowTests(TestCase):
         self.assertEqual(MealEntry.objects.filter(user__username='alex').count(), count_before)
         meal.refresh_from_db()
         self.assertEqual(round(meal.calories), 450)
-
-    def test_websocket_chat_consumer(self):
-        alex = User.objects.get(username='alex')
-        conv = Conversation.objects.filter(user=alex).first()
-
-        async def run_ws():
-            comm = WebsocketCommunicator(application, f'/ws/chat/{conv.id}/')
-            comm.scope['user'] = alex
-            connected, _ = await comm.connect()
-            self.assertTrue(connected)
-            await comm.send_json_to({'message': 'Hello via WebSocket!'})
-            response = await comm.receive_json_from()
-            self.assertEqual(response['message'], 'Hello via WebSocket!')
-            self.assertEqual(response['sender_id'], alex.id)
-            await comm.disconnect()
-
-        async_to_sync(run_ws)()
-        self.assertTrue(ChatMessage.objects.filter(conversation=conv, content='Hello via WebSocket!').exists())
 
     def test_dietitian_domain_email_gets_dietitian_role(self):
         self.assertEqual(resolve_role_for_email('student@bscse.uiu.ac.bd'), 'dietitian')

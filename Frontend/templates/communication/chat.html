@@ -7,142 +7,40 @@
 <div class="page-heading">
   <div>
     <h1>Messages</h1>
-    <p>Real-time communication with your care team.</p>
+    <p>Stay connected with your care team.</p>
   </div>
-  {% if available_partners %}
   <div>
-    <select class="table-tools" onchange="if(this.value) window.location.href='?with='+this.value" style="padding:10px 14px;border:1px solid #d5e0db;border-radius:10px;background:white;font-size:14px;">
-      <option value="">+ New conversation...</option>
-      {% for partner in available_partners %}
-      <option value="{{ partner.id }}">{{ partner.profile.full_name|default:partner.username }}</option>
-      {% endfor %}
+    <select class="table-tools" disabled style="padding:10px 14px;border:1px solid #d5e0db;border-radius:10px;background:#f6f8f7;font-size:14px;opacity:0.7;cursor:not-allowed;">
+      <option>+ New conversation...</option>
     </select>
   </div>
-  {% endif %}
 </div>
 
 <section class="card chat-shell">
   <aside>
     <div class="search-small">
       {% include 'includes/icons.html' with icon='search' size=16 %}
-      <input placeholder="Search conversations" id="conv-search">
+      <input placeholder="Search conversations" disabled>
     </div>
-    {% for c in conversations %}
-    <a href="?conv={{ c.id }}" class="conversation {% if c.active %}active{% endif %}" data-conv-id="{{ c.id }}">
-      <span class="avatar">{{ c.initials }}</span>
-      <p><b>{{ c.name }}</b><small>{{ c.preview }}</small></p>
-      <span><i></i>{{ c.time }}</span>
-    </a>
-    {% empty %}
-    <div class="empty-state">No conversations yet.</div>
-    {% endfor %}
+    <div class="empty-state">Messaging is not active in this build.</div>
   </aside>
 
   <div class="chat-main">
     <header>
-      <span class="avatar">{{ active_other_initials }}</span>
+      <span class="avatar">CT</span>
       <div>
-        <b>{{ active_other_name }}</b>
-        <small id="ws-status"><i></i> Connecting live...</small>
+        <b>Care Team</b>
+        <small>Messaging unavailable</small>
       </div>
     </header>
     <div class="messages" id="chat-messages">
       <div class="day-label">CONVERSATION</div>
-      {% for m in chat_messages %}
-      <div class="bubble {% if m.mine %}mine{% endif %}">
-        <p>{{ m.text }}</p>
-        <span>{{ m.time }}</span>
-      </div>
-      {% empty %}
-      <div class="empty-state" id="chat-empty">Start the conversation by sending a message below.</div>
-      {% endfor %}
+      <div class="empty-state">Messaging UI preview — sending messages is disabled in this version.</div>
     </div>
-    {% if active_conv %}
-    <form method="post" class="composer" id="chat-form">
-      {% csrf_token %}
-      <input name="content" id="chat-input" placeholder="Write a message..." required autocomplete="off">
-      <button type="submit" class="btn btn-primary">Send {% include 'includes/icons.html' with icon='arrow' size=17 %}</button>
+    <form class="composer" onsubmit="return false;">
+      <input placeholder="Write a message..." disabled>
+      <button type="button" class="btn btn-primary" disabled style="opacity:0.6;cursor:not-allowed;">Send {% include 'includes/icons.html' with icon='arrow' size=17 %}</button>
     </form>
-    {% endif %}
   </div>
 </section>
-
-<script>
-(function () {
-  const box = document.getElementById('chat-messages');
-  if (box) box.scrollTop = box.scrollHeight;
-
-  document.getElementById('conv-search')?.addEventListener('input', function (e) {
-    const q = e.target.value.toLowerCase();
-    document.querySelectorAll('.chat-shell .conversation').forEach(item => {
-      item.style.display = item.textContent.toLowerCase().includes(q) ? 'flex' : 'none';
-    });
-  });
-
-  {% if active_conv %}
-  const convId = {{ active_conv.id }};
-  const currentUserId = {{ request.user.id }};
-  const statusEl = document.getElementById('ws-status');
-  const form = document.getElementById('chat-form');
-  const input = document.getElementById('chat-input');
-  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  let socket = null;
-  let wsConnected = false;
-
-  function appendBubble(text, time, mine) {
-    document.getElementById('chat-empty')?.remove();
-    const div = document.createElement('div');
-    div.className = 'bubble' + (mine ? ' mine' : '');
-    const p = document.createElement('p');
-    p.textContent = text;
-    const span = document.createElement('span');
-    span.textContent = time;
-    div.appendChild(p);
-    div.appendChild(span);
-    box.appendChild(div);
-    box.scrollTop = box.scrollHeight;
-
-    const activePreview = document.querySelector('.conversation.active small');
-    if (activePreview) activePreview.textContent = text.slice(0, 35);
-  }
-
-  function connectWS() {
-    try {
-      socket = new WebSocket(proto + '//' + window.location.host + '/ws/chat/' + convId + '/');
-      socket.onopen = function () {
-        wsConnected = true;
-        if (statusEl) statusEl.innerHTML = '<i></i> Connected (Real-Time)';
-      };
-      socket.onmessage = function (e) {
-        const data = JSON.parse(e.data);
-        if (data.type === 'chat_message') {
-          appendBubble(data.message, data.time, Number(data.sender_id) === currentUserId);
-        }
-      };
-      socket.onclose = function () {
-        wsConnected = false;
-        if (statusEl) statusEl.innerHTML = '<i></i> Standard mode';
-      };
-      socket.onerror = function () {
-        wsConnected = false;
-      };
-    } catch (err) {
-      wsConnected = false;
-    }
-  }
-
-  connectWS();
-
-  form?.addEventListener('submit', function (e) {
-    const val = (input?.value || '').trim();
-    if (!val) return;
-    if (wsConnected && socket && socket.readyState === WebSocket.OPEN) {
-      e.preventDefault();
-      socket.send(JSON.stringify({ message: val }));
-      input.value = '';
-    }
-  });
-  {% endif %}
-})();
-</script>
 {% endblock %}
