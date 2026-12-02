@@ -67,11 +67,6 @@
           {% include 'includes/icons.html' with icon='bell' size=20 %}
           {% if unread_notification_count %}<i id="notif-dot"></i>{% endif %}
         </button>
-        <span class="top-divider"></span>
-        <div class="help">
-          {% include 'includes/icons.html' with icon='heart' size=18 %}
-          Health score <b>{{ health_score|default:"84" }}</b>
-        </div>
       </div>
 
       <!-- Notifications dropdown -->
