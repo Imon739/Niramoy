@@ -4,9 +4,10 @@ __pycache__/
 .env
 .env.*
 !.env.example
-backend/staticfiles/
-backend/media/*
-!backend/media/.gitkeep
+*.pem
+Backend/staticfiles/
+Backend/uploads/*
+!Backend/uploads/.gitkeep
 logs/
 *.log
 .venv/

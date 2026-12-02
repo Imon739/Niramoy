@@ -1,0 +1,142 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load static %}
+
+{% block title %}Meal Tracking – Niramoy{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-heading">
+  <div>
+    <h1>Meal tracking</h1>
+    <p>Log your meals and stay on top of your nutrition.</p>
+  </div>
+  <button class="btn btn-primary" id="open-meal-modal">
+    {% include 'includes/icons.html' with icon='plus' size=17 %} Log a meal
+  </button>
+</div>
+
+<!-- Summary strip -->
+<div class="summary-strip">
+  <div>
+    <div class="donut" style="background: conic-gradient(#16a36a {{ calories_donut_percent|default:'54' }}%, #e8f3ed 0)">
+      <div><strong>{{ calories_consumed|default:"1,180" }}</strong><span>of {{ calories_target|default:"2,200" }} kcal</span></div>
+    </div>
+  </div>
+  <div class="macro-summary">
+    <span><b>Protein</b><small>{{ protein_progress|default:"88 / 120 g" }}</small></span>
+    <div class="progress"><span style="width: {{ protein_percent|default:'73' }}%; background: #16a36a"></span></div>
+  </div>
+  <div class="macro-summary">
+    <span><b>Carbohydrates</b><small>{{ carbs_progress|default:"162 / 250 g" }}</small></span>
+    <div class="progress"><span style="width: {{ carbs_percent|default:'65' }}%; background: #e99d3d"></span></div>
+  </div>
+  <div class="macro-summary">
+    <span><b>Fats</b><small>{{ fats_progress|default:"46 / 70 g" }}</small></span>
+    <div class="progress"><span style="width: {{ fats_percent|default:'66' }}%; background: #7c6be8"></span></div>
+  </div>
+</div>
+
+<!-- Food log table -->
+<section class="card" style="padding:19px">
+  <div class="card-head">
+    <div>
+      <h2>Today's food log</h2>
+      <p>{{ current_date|default:"Sunday, June 16" }}</p>
+    </div>
+    <div class="search-small">
+      {% include 'includes/icons.html' with icon='search' size=16 %}
+      <input placeholder="Search entries" id="meal-search">
+    </div>
+  </div>
+  <div class="data-table meal-table">
+    <div class="table-row table-head">
+      <span>Meal</span><span>Food</span><span>Quantity</span><span>Protein</span><span>Calories</span><span></span>
+    </div>
+    {% for meal in meals %}
+    <div class="table-row" data-meal-id="{{ meal.id }}">
+      <span>
+        <span class="pill {% if meal.type == 'Breakfast' %}pill-orange{% elif meal.type == 'Lunch' %}{% else %}pill-blue{% endif %}">{{ meal.type }}</span>
+      </span>
+      <span><b>{{ meal.name }}</b><small>Balanced choice</small></span>
+      <span>{{ meal.qty }}</span>
+      <span>{{ meal.protein }} g</span>
+      <span><b>{{ meal.calories }} kcal</b></span>
+      <span class="row-actions">
+        <button aria-label="Edit {{ meal.name }}" onclick="openEditMealModal({{ meal.id }})">{% include 'includes/icons.html' with icon='edit' size=16 %}</button>
+        <form method="post" action="{% url 'health:delete_meal' meal.id %}" style="display:inline">{% csrf_token %}<button type="submit">{% include 'includes/icons.html' with icon='trash' size=16 %}</button></form>
+      </span>
+    </div>
+    {% empty %}
+    <div class="empty-state">No meals logged today yet. Click "Log a meal" above to add your first entry.</div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Add/Edit meal modal -->
+<div class="modal-backdrop" id="meal-modal" style="display:none" onclick="closeMealModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-head">
+      <div>
+        <h2 id="meal-modal-title">Log a meal</h2>
+        <p>Complete the details below.</p>
+      </div>
+      <button onclick="document.getElementById('meal-modal').style.display='none'">{% include 'includes/icons.html' with icon='close' %}</button>
+    </div>
+    <form method="post" action="{% url 'health:add_meal' %}" class="form-grid" id="meal-form">
+      {% csrf_token %}
+      <input type="hidden" name="meal_id" id="meal-id-input">
+      <label>Meal category
+        <select name="type" id="meal-type-input">
+          <option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option>
+        </select>
+      </label>
+      <label>Food item
+        <input name="food" id="meal-food-input" list="food-suggestions" required placeholder="e.g. Grilled salmon">
+        <datalist id="food-suggestions">
+          {% for f in foods %}<option value="{{ f.name }}">{% endfor %}
+        </datalist>
+      </label>
+      <label>Serving quantity<input name="qty" id="meal-qty-input" required placeholder="e.g. 150 g"></label>
+      <label>Calories<input name="calories" id="meal-cal-input" type="number" min="1" value="420"></label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="document.getElementById('meal-modal').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save meal</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+document.getElementById('meal-search')?.addEventListener('input', function(e) {
+  const q = e.target.value.toLowerCase();
+  document.querySelectorAll('.meal-table .table-row[data-meal-id]').forEach(row => {
+    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+});
+document.getElementById('open-meal-modal').addEventListener('click', function() {
+  document.getElementById('meal-modal-title').textContent = 'Log a meal';
+  document.getElementById('meal-id-input').value = '';
+  document.getElementById('meal-food-input').value = '';
+  document.getElementById('meal-qty-input').value = '';
+  document.getElementById('meal-cal-input').value = '420';
+  document.getElementById('meal-modal').style.display = 'grid';
+});
+function closeMealModal(e) {
+  if (e.target === document.getElementById('meal-modal')) {
+    document.getElementById('meal-modal').style.display = 'none';
+  }
+}
+function openEditMealModal(id) {
+  const row = document.querySelector('.table-row[data-meal-id="' + id + '"]');
+  if (row) {
+    document.getElementById('meal-modal-title').textContent = 'Edit meal';
+    document.getElementById('meal-id-input').value = id;
+    const typeText = row.children[0]?.textContent.trim() || 'Breakfast';
+    document.getElementById('meal-type-input').value = typeText === 'Snack' ? 'Snacks' : typeText;
+    document.getElementById('meal-food-input').value = row.querySelector('b')?.textContent.trim() || '';
+    document.getElementById('meal-qty-input').value = row.children[2]?.textContent.trim() || '100 g';
+    document.getElementById('meal-cal-input').value = parseInt(row.children[4]?.textContent) || 400;
+  }
+  document.getElementById('meal-modal').style.display = 'grid';
+}
+</script>
+{% endblock %}

@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="app-shell">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <a href="{% url 'accounts:home' %}" class="logo" aria-label="NIRAMOY">
+        <img src="{% static 'images/niramoy-logo.png' %}" alt="NIRAMOY">
+      </a>
+      <button class="mobile-close" id="mobile-close" aria-label="Close menu">
+        {% include 'includes/icons.html' with icon='close' size=20 %}
+      </button>
+    </div>
+
+    <nav>
+      {% for item in nav_items %}
+      <button class="{% if item.label == active_page %}active{% endif %}"
+              onclick="window.location.href='{{ item.url }}'"
+              data-page="{{ item.label }}">
+        {% include 'includes/icons.html' with icon=item.icon size=20 %}
+        <span>{{ item.label }}</span>
+        {% if item.badge %}
+        <i>{{ item.badge }}</i>
+        {% endif %}
+      </button>
+      {% endfor %}
+    </nav>
+
+    <button class="signout" onclick="window.location.href='{% url 'accounts:logout' %}'">
+      {% include 'includes/icons.html' with icon='logout' size=20 %}
+      <span>Sign out</span>
+    </button>
+
+    <div class="sidebar-profile">
+      {% if user_avatar_url %}
+        <img src="{{ user_avatar_url }}" alt="{{ user_display_name }}" class="avatar-img">
+      {% else %}
+        <span class="avatar">{{ user_initials }}</span>
+      {% endif %}
+      <p>
+        <b>{{ user_display_name }}</b>
+        <small>{{ user.email }}</small>
+      </p>
+      {% include 'includes/icons.html' with icon='more' size=18 %}
+    </div>
+  </aside>
+
+  <!-- Mobile overlay -->
+  <div class="mobile-overlay" id="mobile-overlay" style="display:none"></div>
+
+  <!-- Main content area -->
+  <div class="main-area">
+    <header class="topbar">
+      <button class="mobile-menu" id="mobile-menu" aria-label="Open menu">
+        {% include 'includes/icons.html' with icon='menu' size=20 %}
+      </button>
+
+      <div class="global-search">
+        {% include 'includes/icons.html' with icon='search' size=18 %}
+        <input placeholder="Search anything..." id="global-search-input">
+      </div>
+
+      <div class="top-actions">
+        <button class="notification-btn" id="notification-btn" aria-label="Notifications">
+          {% include 'includes/icons.html' with icon='bell' size=20 %}
+          {% if unread_notification_count %}<i id="notif-dot"></i>{% endif %}
+        </button>
+        <span class="top-divider"></span>
+        <div class="help">
+          {% include 'includes/icons.html' with icon='heart' size=18 %}
+          Health score <b>{{ health_score|default:"84" }}</b>
+        </div>
+      </div>
+
+      <!-- Notifications dropdown -->
+      <div class="notifications" id="notifications-panel" style="display:none">
+        <div>
+          <h3>Notifications</h3>
+          <span class="pill" id="notif-badge">{{ unread_notification_count|default:"0" }} new</span>
+        </div>
+        {% for notif in unread_notifications %}
+        <button onclick="markNotifRead({{ notif.id }}, '{{ notif.link|default:''|escapejs }}')">
+          <span class="iconbox soft">{% include 'includes/icons.html' with icon='bell' size=17 %}</span>
+          <p><b>{{ notif.title }}</b><small>{{ notif.message }}</small></p>
+        </button>
+        {% empty %}
+        <div class="empty-state" style="padding:18px">No unread notifications.</div>
+        {% endfor %}
+      </div>
+    </header>
+
+    <main>
+      {% block dashboard_content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Mobile sidebar toggle
+  document.getElementById('mobile-menu')?.addEventListener('click', function() {
+    document.getElementById('sidebar').classList.add('open');
+    document.getElementById('mobile-overlay').style.display = 'block';
+  });
+  document.getElementById('mobile-close')?.addEventListener('click', function() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('mobile-overlay').style.display = 'none';
+  });
+  document.getElementById('mobile-overlay')?.addEventListener('click', function() {
+    document.getElementById('sidebar').classList.remove('open');
+    this.style.display = 'none';
+  });
+  // Notification toggle
+  document.getElementById('notification-btn')?.addEventListener('click', function() {
+    var panel = document.getElementById('notifications-panel');
+    panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+  });
+  async function markNotifRead(id, link) {
+    try {
+      await apiFetch('/api/notifications/' + id + '/mark_read/', { method: 'POST' });
+    } catch (e) {}
+    if (link) { window.location.href = link; }
+    else { window.location.reload(); }
+  }
+  // Real-time notifications via WebSocket
+  (function () {
+    try {
+      var proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      var notifWs = new WebSocket(proto + '//' + window.location.host + '/ws/notifications/');
+      notifWs.onmessage = function (e) {
+        var data = JSON.parse(e.data);
+        if (data.type === 'notification') {
+          var badge = document.getElementById('notif-badge');
+          if (badge) {
+            var count = (parseInt(badge.textContent) || 0) + 1;
+            badge.textContent = count + ' new';
+          }
+          var btn = document.getElementById('notification-btn');
+          if (btn && !document.getElementById('notif-dot')) {
+            var dot = document.createElement('i');
+            dot.id = 'notif-dot';
+            btn.appendChild(dot);
+          }
+          var panel = document.getElementById('notifications-panel');
+          if (panel) {
+            panel.querySelector('.empty-state')?.remove();
+            var item = document.createElement('button');
+            item.onclick = function () { markNotifRead(data.id, data.link || ''); };
+            item.innerHTML = '<span class="iconbox soft"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><p><b></b><small></small></p>';
+            item.querySelector('b').textContent = data.title;
+            item.querySelector('small').textContent = data.message;
+            panel.insertBefore(item, panel.children[1] || null);
+          }
+        }
+      };
+    } catch (err) {}
+  })();
+</script>
+{% endblock %}

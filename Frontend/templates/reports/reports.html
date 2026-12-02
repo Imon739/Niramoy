@@ -1,0 +1,96 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load static %}
+
+{% block title %}Reports & Analytics – Niramoy{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-heading">
+  <div>
+    <h1>Reports &amp; analytics</h1>
+    <p>See the complete picture of your health progress.</p>
+  </div>
+  <button class="btn btn-primary" onclick="window.print()">
+    {% include 'includes/icons.html' with icon='download' size=17 %} Download PDF
+  </button>
+</div>
+
+<div class="report-tabs">
+  <button class="active" onclick="loadReport('/api/reports/weekly/', this)">Weekly overview</button>
+  <button onclick="loadReport('/api/reports/monthly/', this)">Monthly</button>
+</div>
+
+<div class="metric-grid report-metrics">
+  <section class="card metric">
+    <span class="iconbox green">{% include 'includes/icons.html' with icon='meal' %}</span>
+    <p>Average calories</p><div><strong id="rep-avg-cal">{{ avg_calories }}</strong></div>
+    <span class="pill pill-gray">Target: <span id="rep-cal-target">{{ cal_target }}</span></span>
+  </section>
+  <section class="card metric">
+    <span class="iconbox orange">{% include 'includes/icons.html' with icon='scale' %}</span>
+    <p>Weight change</p><div><strong id="rep-weight">{{ weight_change }}</strong></div>
+    <span class="pill">Last <span id="rep-days">{{ days }}</span> days</span>
+  </section>
+  <section class="card metric">
+    <span class="iconbox blue">{% include 'includes/icons.html' with icon='water' %}</span>
+    <p>Water average</p><div><strong id="rep-water">{{ avg_water }}</strong></div>
+    <span class="pill pill-gray">Daily avg</span>
+  </section>
+  <section class="card metric">
+    <span class="iconbox purple">{% include 'includes/icons.html' with icon='moon' %}</span>
+    <p>Sleep average</p><div><strong id="rep-sleep">{{ avg_sleep }}</strong></div>
+    <span class="pill pill-gray">Daily avg</span>
+  </section>
+</div>
+
+<div class="dashboard-grid">
+  <section class="card">
+    <div class="card-head"><div><h2>Calorie consumption</h2><p>Daily totals vs {{ cal_target }} target</p></div></div>
+    <div class="weekly-habits" id="rep-bars" style="height:160px">
+      {% for pt in daily_points %}
+      <div>
+        <span><i style="height: {% widthratio pt.calories 2500 100 %}%"></i></span>
+        <small>{{ pt.label }}</small>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><div><h2>Goal completion</h2><p id="rep-period-note">This week's consistency</p></div></div>
+    <div class="goal-list">
+      <div><span><b>Calories within target</b><small id="rep-cal-days">{{ cal_days_met }} of {{ days }} days</small></span><div class="progress"><span id="rep-cal-bar" style="width:{{ cal_pct }}%;background:#16a36a"></span></div></div>
+      <div><span><b>Water goal</b><small id="rep-water-days">{{ water_days_met }} of {{ days }} days</small></span><div class="progress"><span id="rep-water-bar" style="width:{{ water_pct }}%;background:#16a36a"></span></div></div>
+      <div><span><b>Sleep goal</b><small id="rep-sleep-days">{{ sleep_days_met }} of {{ days }} days</small></span><div class="progress"><span id="rep-sleep-bar" style="width:{{ sleep_pct }}%;background:#16a36a"></span></div></div>
+    </div>
+  </section>
+</div>
+
+<script>
+async function loadReport(url, btn) {
+  document.querySelectorAll('.report-tabs button').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  try {
+    const data = await apiFetch(url);
+    document.getElementById('rep-avg-cal').textContent = data.avg_calories;
+    document.getElementById('rep-cal-target').textContent = data.cal_target;
+    document.getElementById('rep-weight').textContent = data.weight_change;
+    document.getElementById('rep-days').textContent = data.days;
+    document.getElementById('rep-water').textContent = data.avg_water;
+    document.getElementById('rep-sleep').textContent = data.avg_sleep;
+    document.getElementById('rep-period-note').textContent = 'Last ' + data.days + ' days consistency';
+    document.getElementById('rep-cal-days').textContent = data.cal_days_met + ' of ' + data.days + ' days';
+    document.getElementById('rep-cal-bar').style.width = data.cal_pct + '%';
+    document.getElementById('rep-water-days').textContent = data.water_days_met + ' of ' + data.days + ' days';
+    document.getElementById('rep-water-bar').style.width = data.water_pct + '%';
+    document.getElementById('rep-sleep-days').textContent = data.sleep_days_met + ' of ' + data.days + ' days';
+    document.getElementById('rep-sleep-bar').style.width = data.sleep_pct + '%';
+    const bars = document.getElementById('rep-bars');
+    if (bars && Array.isArray(data.daily_points)) {
+      bars.innerHTML = data.daily_points.slice(-14).map(pt => {
+        const pct = Math.min(100, Math.round((pt.calories / 2500) * 100));
+        return '<div><span><i style="height:' + pct + '%"></i></span><small>' + pt.label + '</small></div>';
+      }).join('');
+    }
+  } catch (e) { console.error(e); }
+}
+</script>
+{% endblock %}
