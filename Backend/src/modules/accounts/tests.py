@@ -8,7 +8,7 @@ from django.core.management import call_command
 from django.contrib.auth.models import User
 from config.asgi import application
 from modules.accounts.models import UserProfile, HealthProfile, DietitianProfile
-from modules.accounts.adapters import NiramoySocialAccountAdapter, get_redirect_url_for_user
+from modules.accounts.adapters import NiramoySocialAccountAdapter, get_redirect_url_for_user, resolve_role_for_email
 from modules.blog.models import BlogPost
 from modules.communication.models import Conversation, ChatMessage
 from modules.health.models import MealEntry
@@ -226,3 +226,22 @@ class NiramoyWorkflowTests(TestCase):
 
         async_to_sync(run_ws)()
         self.assertTrue(ChatMessage.objects.filter(conversation=conv, content='Hello via WebSocket!').exists())
+
+    def test_dietitian_domain_email_gets_dietitian_role(self):
+        self.assertEqual(resolve_role_for_email('student@bscse.uiu.ac.bd'), 'dietitian')
+        adapter = NiramoySocialAccountAdapter()
+        u = User.objects.create_user(username='uiu_diet', email='student@bscse.uiu.ac.bd')
+        UserProfile.objects.create(user=u, role='user', full_name='UIU User')
+        fake_social = SimpleNamespace(
+            is_existing=True,
+            user=u,
+            account=SimpleNamespace(
+                uid='google-uid-uiu-1',
+                extra_data={'email': 'student@bscse.uiu.ac.bd', 'name': 'UIU Dietitian', 'picture': ''},
+            ),
+        )
+        adapter._sync_google_profile(u, fake_social)
+        u.profile.refresh_from_db()
+        self.assertEqual(u.profile.role, 'dietitian')
+        self.assertTrue(DietitianProfile.objects.filter(user=u).exists())
+        self.assertEqual(get_redirect_url_for_user(u), reverse('accounts:pending_approval'))

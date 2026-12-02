@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.urls import reverse
 from .models import UserProfile, HealthProfile, DietitianProfile
+from .adapters import resolve_role_for_email
 
 
 def get_nav_items(role):
@@ -149,6 +150,8 @@ def register_view(request):
         role = (request.POST.get('role') or request.POST.get('registerRole') or 'user').lower()
         if role not in ('user', 'dietitian'):
             role = 'user'
+        if resolve_role_for_email(email) == 'dietitian':
+            role = 'dietitian'
 
         if not email or len(password) < 6:
             messages.error(request, 'Please provide a valid email and a password of at least 6 characters.')
