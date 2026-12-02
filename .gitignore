@@ -1,14 +1,42 @@
-__pycache__/
-*.py[cod]
-*.sqlite3
+
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
 *.pem
+*.key
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.sqlite3
+
+# Virtual environments
+.venv/
+venv/
+Backend/.venv/
+Backend/venv/
+
+# Django generated files
 Backend/staticfiles/
 Backend/uploads/*
 !Backend/uploads/.gitkeep
+
+# Python build and test cache
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+
+# Logs
 logs/
 *.log
-.venv/
-venv/
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
