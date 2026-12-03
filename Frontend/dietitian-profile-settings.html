@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile &amp; Settings – Niramoy</title>
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="mobile-overlay" id="mobile-overlay" style="display:none"></div>
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+      <main>
+        <div class="page-heading">
+          <div>
+            <h1>Profile &amp; Settings</h1>
+            <p>Manage your professional information and account preferences.</p>
+          </div>
+        </div>
+
+        <div class="report-tabs">
+          <button type="button" class="active" id="tab-btn-profile">Profile</button>
+          <button type="button" id="tab-btn-settings">Settings</button>
+        </div>
+
+        <div id="tab-profile">
+          <div class="profile-grid">
+            <section class="card">
+              <div class="profile-title">
+                <span class="avatar avatar-lg" id="dtp-avatar">DR</span>
+                <div><h2 id="dtp-name">Dietitian</h2><p id="dtp-spec">Clinical Dietitian</p></div>
+                <span class="pill" id="dtp-verified">Verified</span>
+              </div>
+              <div class="professional-summary">
+                <b id="dtp-years">0 years</b><span>Professional experience</span>
+                <b id="dtp-license">RD-NIRAMOY</b><span>License</span>
+              </div>
+            </section>
+
+            <section class="card">
+              <h2>Professional information</h2>
+              <form class="form-grid two" id="dt-profile-form">
+                <label>Full name<input name="full_name"></label>
+                <label>Email<input name="email" disabled></label>
+                <label>Phone number<input name="phone"></label>
+                <label>License number<input name="license_number"></label>
+                <label>Specialization<input name="specialization"></label>
+                <label>Years of experience<input type="number" name="years_of_experience"></label>
+                <label class="full">Professional bio<textarea name="bio"></textarea></label>
+                <div class="full"><button type="submit" class="btn btn-primary"><span data-icon="edit" data-size="16"></span> Save profile</button></div>
+              </form>
+            </section>
+          </div>
+        </div>
+
+        <div id="tab-settings" style="display:none">
+          <div class="settings-list">
+            <section class="card">
+              <span class="iconbox green" data-icon="user"></span>
+              <p><b>Account settings</b><small id="dtp-settings-email">Account details</small></p>
+              <button type="button" class="btn btn-ghost" id="dtp-manage-btn">Manage</button>
+            </section>
+            <section class="card">
+              <span class="iconbox blue" data-icon="bell"></span>
+              <p><b>Notification preferences</b><small>Email and in-app care alerts</small></p>
+              <button type="button" class="toggle-row on" onclick="this.classList.toggle('on')"><span><i></i></span>Enabled</button>
+            </section>
+            <section class="card">
+              <span class="iconbox red" data-icon="logout"></span>
+              <p><b>Sign out of NIRAMOY</b><small>End your current secure session</small></p>
+              <button type="button" class="btn btn-danger" id="dtp-logout-btn">Logout</button>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/admin.js"></script>
+  <script>document.addEventListener('DOMContentLoaded', initDietitianProfileSettingsPage);</script>
+</body>
+</html>

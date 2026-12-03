@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Messages – Niramoy</title>
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="mobile-overlay" id="mobile-overlay" style="display:none"></div>
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+      <main>
+        <div class="page-heading">
+          <div>
+            <h1>Messages</h1>
+            <p>Real-time communication with your care team.</p>
+          </div>
+          <div>
+            <select id="new-conv-partner" class="table-tools" style="padding:10px 14px;border:1px solid #d5e0db;border-radius:10px;background:white;font-size:14px;">
+              <option value="">+ New conversation...</option>
+            </select>
+          </div>
+        </div>
+
+        <section class="card chat-shell">
+          <aside>
+            <div class="search-small">
+              <span data-icon="search" data-size="16"></span>
+              <input placeholder="Search conversations" id="conv-search">
+            </div>
+            <div id="chat-conv-list">
+              <div class="empty-state">Loading conversations...</div>
+            </div>
+          </aside>
+
+          <div class="chat-main">
+            <header>
+              <span class="avatar" id="chat-active-avatar">CT</span>
+              <div>
+                <b id="chat-active-name">Care Team</b>
+                <small id="ws-status"><i></i> Select a conversation</small>
+              </div>
+            </header>
+            <div class="messages" id="chat-messages">
+              <div class="day-label">CONVERSATION</div>
+              <div class="empty-state" id="chat-empty">Select a conversation or start a new chat above.</div>
+            </div>
+            <form class="composer" id="chat-form" style="display:none">
+              <input name="content" id="chat-input" placeholder="Write a message..." required autocomplete="off">
+              <button type="submit" class="btn btn-primary">Send <span data-icon="arrow" data-size="17"></span></button>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/chat.js"></script>
+  <script>document.addEventListener('DOMContentLoaded', initChatPage);</script>
+</body>
+</html>

@@ -7,3 +7,5 @@ DATABASES = {
         'NAME': ':memory:',
     }
 }
+
+SECURE_SSL_REDIRECT = False

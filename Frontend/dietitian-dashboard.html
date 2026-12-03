@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dietitian Dashboard – Niramoy</title>
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="mobile-overlay" id="mobile-overlay" style="display:none"></div>
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+      <main>
+        <div class="welcome-row">
+          <div>
+            <p class="eyebrow">CARE OVERVIEW</p>
+            <h1 id="dietitian-greeting">Good morning!</h1>
+            <p>Here's what needs your attention today.</p>
+          </div>
+          <a href="meal-plans.html" class="btn btn-primary">
+            <span data-icon="plus" data-size="17"></span> Create meal plan
+          </a>
+        </div>
+
+        <div class="metric-grid">
+          <section class="card metric">
+            <div class="metric-top">
+              <span class="iconbox green" data-icon="users"></span>
+              <span class="pill pill-gray">Assigned</span>
+            </div>
+            <p>Assigned users</p><div><strong id="dt-total-users">0</strong></div>
+          </section>
+          <section class="card metric">
+            <div class="metric-top">
+              <span class="iconbox blue" data-icon="plan"></span>
+              <span class="pill pill-gray">Active</span>
+            </div>
+            <p>Active meal plans</p><div><strong id="dt-active-plans">0</strong></div>
+          </section>
+          <section class="card metric">
+            <div class="metric-top">
+              <span class="iconbox orange" data-icon="clock"></span>
+              <span class="pill pill-orange">Drafts</span>
+            </div>
+            <p>Draft meal plans</p><div><strong id="dt-draft-plans">0</strong></div>
+          </section>
+          <section class="card metric">
+            <div class="metric-top">
+              <span class="iconbox purple" data-icon="chat"></span>
+              <span class="pill pill-gray">Inbox</span>
+            </div>
+            <p>Unread messages</p><div><strong id="dt-unread-msgs">0</strong></div>
+          </section>
+        </div>
+
+        <div class="dashboard-grid">
+          <section class="card">
+            <div class="card-head">
+              <div><h2>User progress overview</h2><p>Average goal adherence this week</p></div>
+              <a class="link-btn" href="users.html">View users <span data-icon="arrow" data-size="16"></span></a>
+            </div>
+            <div class="bar-chart">
+              <div><span style="height:62%"></span><small>Mon</small></div>
+              <div><span style="height:74%"></span><small>Tue</small></div>
+              <div><span style="height:70%"></span><small>Wed</small></div>
+              <div><span style="height:82%"></span><small>Thu</small></div>
+              <div><span style="height:76%"></span><small>Fri</small></div>
+              <div><span style="height:88%"></span><small>Sat</small></div>
+              <div><span style="height:69%"></span><small>Sun</small></div>
+            </div>
+          </section>
+          <section class="card">
+            <div class="card-head"><div><h2>Quick actions</h2><p>Manage care workflows</p></div></div>
+            <div class="priority-list">
+              <a href="users.html"><span class="iconbox green" data-icon="users"></span><p><b>Review assigned users</b><small>Check progress and health logs</small></p><span data-icon="arrow" data-size="17"></span></a>
+              <a href="meal-plans.html"><span class="iconbox orange" data-icon="plan"></span><p><b>Manage meal plans</b><small>Create or update nutrition schedules</small></p><span data-icon="arrow" data-size="17"></span></a>
+              <a href="blog-management.html"><span class="iconbox green" data-icon="resource"></span><p><b>Publish health articles</b><small>Write and manage blog posts</small></p><span data-icon="arrow" data-size="17"></span></a>
+              <a href="chat.html"><span class="iconbox orange" data-icon="chat"></span><p><b>Respond to messages</b><small>Chat with your clients</small></p><span data-icon="arrow" data-size="17"></span></a>
+            </div>
+          </section>
+        </div>
+
+        <section class="card" style="padding:19px">
+          <div class="card-head"><div><h2>Recent user activity</h2><p>Latest updates from your assigned users</p></div></div>
+          <div class="data-table users-table" id="dt-recent-users">
+            <div class="table-row table-head"><span>User</span><span>Dietary preference</span><span>Weight</span><span>Status</span><span>Last active</span><span></span></div>
+            <div class="empty-state">Loading users...</div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script>document.addEventListener('DOMContentLoaded', initDietitianDashboard);</script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blog Management – Niramoy</title>
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="mobile-overlay" id="mobile-overlay" style="display:none"></div>
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+      <main>
+        <div class="page-heading">
+          <div>
+            <h1>Blog Management</h1>
+            <p>Create and publish trusted health content for NIRAMOY users.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="open-blog-modal-btn">
+            <span data-icon="plus" data-size="17"></span> Create blog post
+          </button>
+        </div>
+
+        <div class="metric-grid blog-metrics">
+          <section class="card metric">
+            <span class="iconbox green" data-icon="resource"></span>
+            <p>Total blog posts</p><div><strong id="bm-total-count">0</strong></div>
+          </section>
+          <section class="card metric">
+            <span class="iconbox blue" data-icon="check"></span>
+            <p>Published posts</p><div><strong id="bm-published-count">0</strong></div>
+          </section>
+          <section class="card metric">
+            <span class="iconbox orange" data-icon="edit"></span>
+            <p>Draft posts</p><div><strong id="bm-draft-count">0</strong></div>
+          </section>
+          <section class="card metric">
+            <span class="iconbox purple" data-icon="clock"></span>
+            <p>Visible to users</p><div><strong id="bm-visible-count">0</strong></div>
+          </section>
+        </div>
+
+        <section class="card blog-manager">
+          <div class="table-tools">
+            <div class="search-box">
+              <span data-icon="search"></span>
+              <input id="bm-search" placeholder="Search articles...">
+            </div>
+            <select id="bm-category-filter">
+              <option value="All">All categories</option>
+              <option value="nutrition">Nutrition</option>
+              <option value="fitness">Fitness</option>
+              <option value="mental_health">Mental Health</option>
+              <option value="wellness">Wellness</option>
+              <option value="recipes">Recipes</option>
+              <option value="tips">Health Tips</option>
+            </select>
+            <select id="bm-status-filter">
+              <option value="All">All statuses</option>
+              <option value="published">Published</option>
+              <option value="draft">Draft</option>
+            </select>
+          </div>
+
+          <div class="article-list" id="bm-article-list">
+            <div class="empty-state">Loading your articles...</div>
+          </div>
+        </section>
+
+        <div class="modal-backdrop" id="blog-modal" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+          <div class="modal" onclick="event.stopPropagation()">
+            <div class="modal-head">
+              <div><h2 id="blog-modal-title">Create blog post</h2><p>Write and publish evidence-based nutrition guidance.</p></div>
+              <button type="button" onclick="document.getElementById('blog-modal').style.display='none'"><span data-icon="close"></span></button>
+            </div>
+            <form class="form-grid two" id="blog-form">
+              <input type="hidden" name="post_id" id="blog-id-input">
+              <label class="full">Blog title<input name="title" id="blog-title-input" required placeholder="Enter a clear article title"></label>
+              <label>Article category
+                <select name="category" id="blog-category-input">
+                  <option value="nutrition">Nutrition</option>
+                  <option value="fitness">Fitness</option>
+                  <option value="mental_health">Mental Health</option>
+                  <option value="wellness">Wellness</option>
+                  <option value="recipes">Recipes</option>
+                  <option value="tips">Health Tips</option>
+                </select>
+              </label>
+              <label>Tags (comma-separated)<input name="tags" id="blog-tags-input" placeholder="e.g. hydration, protein, habits"></label>
+              <label class="full">Cover image upload (JPG, PNG, WEBP, max 5MB)<input type="file" name="cover_image" id="blog-cover-input" accept=".jpg,.jpeg,.png,.webp,image/*"></label>
+              <label class="full">Short description<textarea name="excerpt" id="blog-excerpt-input" required placeholder="Summarize the article in 1–2 sentences..."></textarea></label>
+              <label class="full">Main article content (separate paragraphs with blank lines)<textarea class="article-editor" name="content" id="blog-content-input" required placeholder="Write the full article..."></textarea></label>
+              <div class="modal-actions full">
+                <button type="button" class="btn btn-ghost" onclick="document.getElementById('blog-modal').style.display='none'">Cancel</button>
+                <button class="btn btn-soft" data-blog-action="draft" type="submit">Save as draft</button>
+                <button class="btn btn-primary" data-blog-action="publish" type="submit">Publish article</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/blog.js"></script>
+  <script>document.addEventListener('DOMContentLoaded', initBlogManagementPage);</script>
+</body>
+</html>

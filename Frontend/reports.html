@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reports &amp; Analytics – Niramoy</title>
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="mobile-overlay" id="mobile-overlay" style="display:none"></div>
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+      <main>
+        <div class="page-heading">
+          <div>
+            <h1>Reports &amp; analytics</h1>
+            <p>See the complete picture of your health progress.</p>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="window.print()">
+            <span data-icon="download" data-size="17"></span> Download PDF
+          </button>
+        </div>
+
+        <div class="report-tabs">
+          <button type="button" class="active" id="rep-tab-weekly">Weekly overview</button>
+          <button type="button" id="rep-tab-monthly">Monthly</button>
+        </div>
+
+        <div class="metric-grid report-metrics">
+          <section class="card metric">
+            <span class="iconbox green" data-icon="meal"></span>
+            <p>Average calories</p><div><strong id="rep-avg-cal">0 kcal</strong></div>
+            <span class="pill pill-gray">Target: <span id="rep-cal-target">2,200 kcal</span></span>
+          </section>
+          <section class="card metric">
+            <span class="iconbox orange" data-icon="scale"></span>
+            <p>Weight change</p><div><strong id="rep-weight">0.0 kg</strong></div>
+            <span class="pill">Last <span id="rep-days">7</span> days</span>
+          </section>
+          <section class="card metric">
+            <span class="iconbox blue" data-icon="water"></span>
+            <p>Water average</p><div><strong id="rep-water">0 L</strong></div>
+            <span class="pill pill-gray">Daily avg</span>
+          </section>
+          <section class="card metric">
+            <span class="iconbox purple" data-icon="moon"></span>
+            <p>Sleep average</p><div><strong id="rep-sleep">0h 0m</strong></div>
+            <span class="pill pill-gray">Daily avg</span>
+          </section>
+        </div>
+
+        <div class="dashboard-grid">
+          <section class="card">
+            <div class="card-head"><div><h2>Calorie consumption</h2><p id="rep-cal-subtitle">Daily totals</p></div></div>
+            <div class="weekly-habits" id="rep-bars" style="height:160px"></div>
+          </section>
+          <section class="card">
+            <div class="card-head"><div><h2>Goal completion</h2><p id="rep-period-note">This week's consistency</p></div></div>
+            <div class="goal-list">
+              <div><span><b>Calories within target</b><small id="rep-cal-days">0 of 7 days</small></span><div class="progress"><span id="rep-cal-bar" style="width:0%;background:#16a36a"></span></div></div>
+              <div><span><b>Water goal</b><small id="rep-water-days">0 of 7 days</small></span><div class="progress"><span id="rep-water-bar" style="width:0%;background:#16a36a"></span></div></div>
+              <div><span><b>Sleep goal</b><small id="rep-sleep-days">0 of 7 days</small></span><div class="progress"><span id="rep-sleep-bar" style="width:0%;background:#16a36a"></span></div></div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/reports.js"></script>
+  <script>document.addEventListener('DOMContentLoaded', initReportsPage);</script>
+</body>
+</html>

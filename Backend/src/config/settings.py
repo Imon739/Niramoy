@@ -82,10 +82,11 @@ AUTHENTICATION_BACKENDS = [
 
 ROOT_URLCONF = 'config.urls'
 
+_TEMPLATE_DIR = PROJECT_ROOT / 'Frontend' / 'templates'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [PROJECT_ROOT / 'Frontend' / 'templates'],
+        'DIRS': [_TEMPLATE_DIR] if _TEMPLATE_DIR.exists() else [],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -173,7 +174,8 @@ USE_TZ = True
 
 # Static files
 STATIC_URL = '/static/'
-STATICFILES_DIRS = [PROJECT_ROOT / 'Frontend' / 'static']
+_STATIC_DIR = PROJECT_ROOT / 'Frontend' / 'static'
+STATICFILES_DIRS = [_STATIC_DIR] if _STATIC_DIR.exists() else []
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 STORAGES = {
@@ -208,12 +210,23 @@ REST_FRAMEWORK = {
     'PAGE_SIZE': 20,
 }
 
-# CORS
-CORS_ALLOWED_ORIGINS = os.getenv(
-    'CORS_ALLOWED_ORIGINS',
-    'http://127.0.0.1:8000,http://localhost:8000'
-).split(',')
+# CORS & Frontend Origin
+FRONTEND_URL = os.getenv('FRONTEND_URL', '').strip().rstrip('/')
+CORS_ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        'CORS_ALLOWED_ORIGINS',
+        'http://127.0.0.1:8000,http://localhost:8000,http://127.0.0.1:5500,http://localhost:5500,https://niramoy-two.vercel.app'
+    ).split(',')
+    if origin.strip()
+]
+if FRONTEND_URL and FRONTEND_URL not in CORS_ALLOWED_ORIGINS:
+    CORS_ALLOWED_ORIGINS.append(FRONTEND_URL)
 CORS_ALLOW_CREDENTIALS = True
+
+for _origin in CORS_ALLOWED_ORIGINS:
+    if _origin.startswith(('http://', 'https://')) and _origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_origin)
 
 # Firebase (optional)
 FIREBASE_CREDENTIALS_PATH = os.getenv('FIREBASE_CREDENTIALS_PATH', '')

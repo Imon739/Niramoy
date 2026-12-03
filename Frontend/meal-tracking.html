@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meal Tracking – Niramoy</title>
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="mobile-overlay" id="mobile-overlay" style="display:none"></div>
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+      <main>
+        <div class="page-heading">
+          <div>
+            <h1>Meal tracking</h1>
+            <p>Log your meals and stay on top of your nutrition.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="open-meal-modal">
+            <span data-icon="plus" data-size="17"></span> Log a meal
+          </button>
+        </div>
+
+        <!-- Summary strip -->
+        <div class="summary-strip">
+          <div>
+            <div class="donut" id="mt-donut" style="background: conic-gradient(#16a36a 0%, #e8f3ed 0)">
+              <div><strong id="mt-cal-consumed">0</strong><span id="mt-cal-target">of 2,200 kcal</span></div>
+            </div>
+          </div>
+          <div class="macro-summary">
+            <span><b>Protein</b><small id="mt-protein-prog">0 / 120 g</small></span>
+            <div class="progress"><span id="mt-protein-bar" style="width: 0%; background: #16a36a"></span></div>
+          </div>
+          <div class="macro-summary">
+            <span><b>Carbohydrates</b><small id="mt-carbs-prog">0 / 250 g</small></span>
+            <div class="progress"><span id="mt-carbs-bar" style="width: 0%; background: #e99d3d"></span></div>
+          </div>
+          <div class="macro-summary">
+            <span><b>Fats</b><small id="mt-fats-prog">0 / 70 g</small></span>
+            <div class="progress"><span id="mt-fats-bar" style="width: 0%; background: #7c6be8"></span></div>
+          </div>
+        </div>
+
+        <!-- Food log table -->
+        <section class="card" style="padding:19px">
+          <div class="card-head">
+            <div>
+              <h2>Today's food log</h2>
+              <p id="mt-current-date">Today</p>
+            </div>
+            <div class="search-small">
+              <span data-icon="search" data-size="16"></span>
+              <input placeholder="Search entries" id="meal-search">
+            </div>
+          </div>
+          <div class="data-table meal-table">
+            <div class="table-row table-head">
+              <span>Meal</span><span>Food</span><span>Quantity</span><span>Protein</span><span>Calories</span><span></span>
+            </div>
+            <div id="meal-table-rows">
+              <div class="empty-state">Loading meals...</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Add/Edit meal modal -->
+        <div class="modal-backdrop" id="meal-modal" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+          <div class="modal" onclick="event.stopPropagation()">
+            <div class="modal-head">
+              <div>
+                <h2 id="meal-modal-title">Log a meal</h2>
+                <p>Complete the details below.</p>
+              </div>
+              <button type="button" onclick="document.getElementById('meal-modal').style.display='none'"><span data-icon="close"></span></button>
+            </div>
+            <form class="form-grid" id="meal-form">
+              <input type="hidden" name="meal_id" id="meal-id-input">
+              <label>Meal category
+                <select name="type" id="meal-type-input">
+                  <option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option>
+                </select>
+              </label>
+              <label>Food item
+                <input name="food" id="meal-food-input" list="food-suggestions" required placeholder="e.g. Grilled salmon">
+                <datalist id="food-suggestions"></datalist>
+              </label>
+              <label>Serving quantity<input name="qty" id="meal-qty-input" required placeholder="e.g. 150 g"></label>
+              <label>Calories<input name="calories" id="meal-cal-input" type="number" min="1" value="420"></label>
+              <div class="modal-actions">
+                <button type="button" class="btn btn-ghost" onclick="document.getElementById('meal-modal').style.display='none'">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save meal</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/health.js"></script>
+  <script>document.addEventListener('DOMContentLoaded', initMealTracking);</script>
+</body>
+</html>

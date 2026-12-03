@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard – Niramoy</title>
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="mobile-overlay" id="mobile-overlay" style="display:none"></div>
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+      <main>
+        <!-- Welcome row -->
+        <div class="welcome-row">
+          <div>
+            <p class="eyebrow" id="current-date-label">TODAY</p>
+            <h1 id="welcome-greeting">Good morning!</h1>
+            <p>Here's how you're progressing toward your health goals.</p>
+          </div>
+          <div class="streak">
+            <span data-icon="spark" data-size="18"></span>
+            <div>
+              <b id="streak-days">12 day streak</b>
+              <small>Keep it going!</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Metric cards -->
+        <div class="metric-grid">
+          <!-- Calories -->
+          <section class="card metric calorie-status" id="calorie-metric">
+            <div class="metric-top">
+              <span class="iconbox green" id="cal-iconbox" data-icon="meal"></span>
+              <span class="pill" id="cal-pill">On track</span>
+            </div>
+            <p>Calories consumed</p>
+            <div>
+              <strong id="cal-consumed">0</strong>
+              <span id="cal-target"> / 2,200 kcal</span>
+            </div>
+            <div class="progress">
+              <span id="cal-bar" style="width: 0%; background: #16a36a"></span>
+            </div>
+            <small id="cal-note">2,200 kcal remaining</small>
+          </section>
+
+          <!-- Water -->
+          <section class="card metric">
+            <div class="metric-top">
+              <span class="iconbox blue" data-icon="water"></span>
+              <a class="round-add" href="water-tracking.html" data-icon="plus" data-size="16"></a>
+            </div>
+            <p>Water intake</p>
+            <div><strong id="water-current">0</strong><span id="water-goal"> / 2.5 L</span></div>
+            <div class="progress"><span id="water-bar" style="width: 0%; background: #3989e8"></span></div>
+            <small id="water-remaining">0 more glasses today</small>
+          </section>
+
+          <!-- Sleep -->
+          <section class="card metric">
+            <div class="metric-top">
+              <span class="iconbox purple" data-icon="moon"></span>
+              <span class="pill pill-blue" id="sleep-quality">No data</span>
+            </div>
+            <p>Last night's sleep</p>
+            <div><strong id="sleep-hours">0h 0m</strong></div>
+            <div class="progress"><span id="sleep-bar" style="width: 0%; background: #7c6be8"></span></div>
+            <small>Sleep consistency target</small>
+          </section>
+
+          <!-- Weight -->
+          <section class="card metric">
+            <div class="metric-top">
+              <span class="iconbox orange" data-icon="scale"></span>
+              <span class="pill pill-orange" id="weight-change">0.0 kg</span>
+            </div>
+            <p>Current weight</p>
+            <div><strong id="weight-current">72.0</strong><span> kg</span></div>
+            <div class="progress"><span id="weight-bar" style="width: 50%; background: #e99d3d"></span></div>
+            <small id="weight-remaining">0 kg to your target</small>
+          </section>
+        </div>
+
+        <!-- Calories donut + Next meal -->
+        <div class="dashboard-grid">
+          <section class="card calorie-card" style="padding:19px">
+            <div class="card-head">
+              <div>
+                <h2>Today's calories</h2>
+                <p>Your daily calorie breakdown</p>
+              </div>
+              <a class="link-btn" href="meal-tracking.html">View details <span data-icon="arrow" data-size="16"></span></a>
+            </div>
+            <div class="calorie-body">
+              <div class="donut" id="cal-donut" style="background: conic-gradient(#16a36a 0%, #e8f3ed 0)">
+                <div><strong id="donut-cal-consumed">0</strong><span>kcal eaten</span></div>
+              </div>
+              <div class="macro-list">
+                <div>
+                  <span class="macro-dot protein"></span>
+                  <p><b>Protein</b><small id="protein-progress">0 of 120 g</small></p>
+                  <strong id="protein-percent">0%</strong>
+                </div>
+                <div>
+                  <span class="macro-dot carbs"></span>
+                  <p><b>Carbs</b><small id="carbs-progress">0 of 250 g</small></p>
+                  <strong id="carbs-percent">0%</strong>
+                </div>
+                <div>
+                  <span class="macro-dot fat"></span>
+                  <p><b>Fats</b><small id="fats-progress">0 of 70 g</small></p>
+                  <strong id="fats-percent">0%</strong>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card next-meal" style="padding:19px">
+            <div class="card-head">
+              <div>
+                <h2>Next meal</h2>
+                <p id="next-meal-meta">Dinner · 7:30 PM</p>
+              </div>
+              <span class="iconbox mint" data-icon="clock"></span>
+            </div>
+            <div class="meal-preview">
+              <div class="food-illustration" data-icon="meal" data-size="28"></div>
+              <div>
+                <h3 id="next-meal-name">Grilled salmon bowl</h3>
+                <p id="next-meal-desc">Salmon, brown rice, greens &amp; avocado</p>
+                <div>
+                  <span class="pill" id="next-meal-cal">520 kcal</span>
+                  <span id="next-meal-prot">32g protein</span>
+                </div>
+              </div>
+            </div>
+            <a href="nutrition.html" class="btn btn-soft">
+              <span data-icon="plan" data-size="17"></span> View meal plan
+            </a>
+          </section>
+        </div>
+
+        <!-- Weight progress + Today's meals -->
+        <div class="dashboard-grid bottom">
+          <section class="card" style="padding:19px">
+            <div class="card-head">
+              <div>
+                <h2>Weight progress</h2>
+                <p>You're making steady progress</p>
+              </div>
+              <div class="segmented" id="weight-period">
+                <button type="button" class="active" data-days="30">1M</button>
+                <button type="button" data-days="90">3M</button>
+                <button type="button" data-days="180">6M</button>
+              </div>
+            </div>
+            <div class="weight-meta">
+              <div><small>STARTING</small><b id="w-start">—</b></div>
+              <span data-icon="arrow"></span>
+              <div><small>CURRENT</small><b id="w-cur">—</b></div>
+              <div class="target"><small>TARGET</small><b id="w-target">—</b></div>
+            </div>
+            <div class="chart-wrap">
+              <svg viewBox="0 0 560 165" preserveAspectRatio="none" class="line-chart" id="weight-svg">
+                <defs><linearGradient id="fill-weight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16a36a" stop-opacity=".2"/><stop offset="1" stop-color="#16a36a" stop-opacity="0"/></linearGradient></defs>
+                <line x1="0" x2="560" y1="25" y2="25" stroke="#e9eeec" stroke-dasharray="4 5"/>
+                <line x1="0" x2="560" y1="60" y2="60" stroke="#e9eeec" stroke-dasharray="4 5"/>
+                <line x1="0" x2="560" y1="95" y2="95" stroke="#e9eeec" stroke-dasharray="4 5"/>
+                <line x1="0" x2="560" y1="130" y2="130" stroke="#e9eeec" stroke-dasharray="4 5"/>
+                <polygon id="weight-poly" points="10,95 550,95 550,160 10,160" fill="url(#fill-weight)"/>
+                <polyline id="weight-line" points="10,95 550,95" fill="none" stroke="#16a36a" stroke-width="3" vector-effect="non-scaling-stroke"/>
+              </svg>
+              <div class="chart-labels" id="weight-labels"><span>Loading...</span></div>
+            </div>
+          </section>
+
+          <section class="card" style="padding:19px">
+            <div class="card-head">
+              <div>
+                <h2>Today's meals</h2>
+                <p id="meals-logged-count">0 meals logged today</p>
+              </div>
+              <a class="link-btn" href="meal-tracking.html">Add meal <span data-icon="plus" data-size="16"></span></a>
+            </div>
+            <div class="meal-list" id="todays-meals-list">
+              <div class="empty-state">Loading meals...</div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Habit insights -->
+        <section class="card habit-insights" id="habit-insights-card">
+          <div class="card-head">
+            <div>
+              <h2>Eating Habits &amp; Insights</h2>
+              <p>Live indicators calculated from today's meal log</p>
+            </div>
+          </div>
+          <div class="insight-grid">
+            <div>
+              <span class="iconbox green" id="insight-cal-icon" data-icon="check"></span>
+              <p>
+                <b id="insight-cal-title">0 kcal today</b>
+                <small id="insight-cal-desc">Daily target tracking active.</small>
+              </p>
+            </div>
+            <div>
+              <span class="iconbox orange" id="insight-snack-icon" data-icon="food"></span>
+              <p>
+                <b id="insight-snack-title">0 snacks logged today</b>
+                <small id="insight-snack-desc">Snack frequency is within your usual range.</small>
+              </p>
+            </div>
+            <div>
+              <span class="iconbox green" id="insight-high-icon" data-icon="meal"></span>
+              <p>
+                <b id="insight-high-title">0 high-calorie meals</b>
+                <small id="insight-high-desc">No unusual eating pattern detected.</small>
+              </p>
+            </div>
+          </div>
+          <div class="weekly-habits" id="weekly-habits-bars"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script>document.addEventListener('DOMContentLoaded', initUserDashboard);</script>
+</body>
+</html>

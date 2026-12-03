@@ -1,4 +1,4 @@
-"""End-to-end tests for NIRAMOY roles, Google Allauth integration, landing page, and APIs."""
+"""End-to-end tests for NIRAMOY roles, Google Allauth integration, REST APIs, and WebSockets."""
 from types import SimpleNamespace
 from asgiref.sync import async_to_sync
 from channels.testing import WebsocketCommunicator
@@ -6,6 +6,7 @@ from django.test import TestCase, Client, RequestFactory, override_settings
 from django.urls import reverse
 from django.core.management import call_command
 from django.contrib.auth.models import User
+from django.utils import timezone
 from config.asgi import application
 from modules.accounts.models import UserProfile, HealthProfile, DietitianProfile
 from modules.accounts.adapters import NiramoySocialAccountAdapter, get_redirect_url_for_user, resolve_role_for_email
@@ -23,23 +24,6 @@ class NiramoyWorkflowTests(TestCase):
         self.client = Client()
         self.factory = RequestFactory()
 
-    def test_landing_and_login_pages(self):
-        # Landing page renders without Quick Login and with Login/Register buttons
-        res = self.client.get(reverse('accounts:home'))
-        self.assertEqual(res.status_code, 200)
-        self.assertContains(res, 'Login')
-        self.assertContains(res, 'Register')
-        self.assertNotContains(res, 'Quick Login')
-        self.assertNotContains(res, 'user@smarthealth.demo')
-
-        # Login page has Continue with Google pointing to Allauth endpoint and no pre-filled demo creds
-        login_res = self.client.get(reverse('accounts:login'))
-        self.assertEqual(login_res.status_code, 200)
-        self.assertContains(login_res, 'Continue with Google')
-        self.assertContains(login_res, '/accounts/google/login/')
-        self.assertNotContains(login_res, 'user@smarthealth.demo')
-        self.assertNotContains(login_res, 'user123')
-
     def test_allauth_google_login_page_redirects_to_google(self):
         res = self.client.get('/accounts/google/login/')
         self.assertEqual(res.status_code, 302)
@@ -49,7 +33,6 @@ class NiramoyWorkflowTests(TestCase):
         adapter = NiramoySocialAccountAdapter()
         request = self.factory.get('/accounts/google/login/callback/')
 
-        # 1. Existing user with same email links without duplicate User or changing role
         dietitian = User.objects.get(email='dietitian@smarthealth.demo')
         fake_social_existing = SimpleNamespace(
             is_existing=False,
@@ -66,7 +49,6 @@ class NiramoyWorkflowTests(TestCase):
         self.assertEqual(dietitian.profile.role, 'dietitian')
         self.assertEqual(dietitian.profile.avatar_url, 'https://example.com/maya.jpg')
 
-        # 2. New Google user gets default 'user' role and HealthProfile
         new_user = User.objects.create_user(username='google_new', email='newgoogle@example.com')
         fake_social_new = SimpleNamespace(
             is_existing=False,
@@ -81,132 +63,102 @@ class NiramoyWorkflowTests(TestCase):
         self.assertTrue(HealthProfile.objects.filter(user=new_user).exists())
         self.assertEqual(get_redirect_url_for_user(new_user), reverse('health:user_dashboard'))
 
-    def test_unapproved_dietitian_blocked_from_dashboard_and_api(self):
-        # Register as Dietitian -> redirected to pending approval and blocked from Dietitian dashboard
-        res = self.client.post(reverse('accounts:register'), {
-            'name': 'Pending Dietitian',
+    @override_settings()
+    def test_frontend_url_oauth_redirect(self):
+        import os
+        old = os.environ.get('FRONTEND_URL')
+        os.environ['FRONTEND_URL'] = 'https://niramoy-two.vercel.app'
+        try:
+            u = User.objects.get(email='user@smarthealth.demo')
+            self.assertEqual(get_redirect_url_for_user(u), 'https://niramoy-two.vercel.app/dashboard.html')
+            adm = User.objects.get(email='brainrot115599@gmail.com')
+            self.assertEqual(get_redirect_url_for_user(adm), 'https://niramoy-two.vercel.app/admin-dashboard.html')
+        finally:
+            if old is None:
+                os.environ.pop('FRONTEND_URL', None)
+            else:
+                os.environ['FRONTEND_URL'] = old
+
+    def test_unapproved_dietitian_blocked_from_blog_manage_and_cannot_register_admin(self):
+        reg = self.client.post('/api/auth/register/', {
+            'full_name': 'Pending Dietitian',
             'email': 'pending.diet@example.com',
             'password': 'password123',
-            'password_confirm': 'password123',
-            'role': 'Dietitian',
-        })
-        self.assertRedirects(res, reverse('accounts:pending_approval'))
-
-        dash_res = self.client.get(reverse('health:dietitian_dashboard'))
-        self.assertRedirects(dash_res, reverse('accounts:pending_approval'))
+            'role': 'dietitian',
+        }, content_type='application/json')
+        self.assertEqual(reg.status_code, 201)
+        data = reg.json()
+        self.assertEqual(data['profile']['role'], 'dietitian')
+        self.assertFalse(data['dietitian_profile']['is_verified'])
 
         api_res = self.client.get('/api/blog/manage/')
         self.assertEqual(api_res.status_code, 403)
 
-    def test_cannot_register_as_admin(self):
-        self.client.post(reverse('accounts:register'), {
-            'name': 'Fake Admin',
+        self.client.post('/api/auth/register/', {
+            'full_name': 'Fake Admin',
             'email': 'fakeadmin@example.com',
             'password': 'password123',
-            'password_confirm': 'password123',
-            'role': 'Admin',
-        })
+            'role': 'admin',
+        }, content_type='application/json')
         u = User.objects.get(email='fakeadmin@example.com')
         self.assertEqual(u.profile.role, 'user')
 
-    def test_login_and_user_pages(self):
-        res = self.client.post(reverse('accounts:login'), {
-            'email': 'user@smarthealth.demo',
-            'password': 'user123',
-        })
-        self.assertRedirects(res, reverse('health:user_dashboard'))
+    def test_user_dietitian_admin_rest_apis(self):
+        csrf_res = self.client.get('/api/auth/csrf/')
+        self.assertEqual(csrf_res.status_code, 200)
+        self.assertIn('csrfToken', csrf_res.json())
 
-        for url_name in [
-            'health:user_dashboard', 'health:health_profile', 'health:meal_tracking',
-            'health:water_tracking', 'health:sleep_tracking', 'health:weight_tracking',
-            'health:settings', 'nutrition:nutrition', 'blog:health_blog',
-            'reports:reports', 'communication:chat',
-        ]:
-            r = self.client.get(reverse(url_name))
-            self.assertEqual(r.status_code, 200, f"Failed on {url_name}")
-
-        self.assertEqual(self.client.get(reverse('health:admin_dashboard')).status_code, 302)
-        self.assertEqual(self.client.get(reverse('health:dietitian_dashboard')).status_code, 302)
-
-    def test_calorie_exceeded_detection(self):
-        self.client.login(username='alex', password='user123')
-        self.client.post(reverse('health:add_meal'), {
-            'type': 'Dinner',
-            'food': 'Cheese burger & fries',
-            'qty': '1 meal',
-            'calories': '1500',
-        })
-        res = self.client.get(reverse('health:user_dashboard'))
-        self.assertEqual(res.status_code, 200)
-        self.assertTrue(res.context['calories_exceeded'])
-        self.assertContains(res, 'Limit exceeded')
-
-    def test_dietitian_and_admin_pages(self):
-        self.client.login(username='drmaya', password='diet123')
-        for url_name in [
-            'health:dietitian_dashboard', 'accounts:dietitian_users',
-            'nutrition:meal_plans', 'blog:blog_management',
-            'communication:messages', 'accounts:dietitian_profile_settings',
-        ]:
-            r = self.client.get(reverse(url_name))
-            self.assertEqual(r.status_code, 200, f"Failed on {url_name}")
-
-        self.client.login(username='sysadmin', password='admin123')
-        for url_name in [
-            'health:admin_dashboard', 'accounts:admin_users',
-            'accounts:admin_dietitians', 'health:food_database',
-            'reports:admin_reports', 'health:admin_settings',
-        ]:
-            r = self.client.get(reverse(url_name))
-            self.assertEqual(r.status_code, 200, f"Failed on {url_name}")
-
-    def test_rest_api_endpoints(self):
+        # User login and APIs
         self.client.login(username='alex', password='user123')
         for path in [
             '/api/auth/me/', '/api/auth/health-profile/',
             '/api/dashboard/summary/', '/api/meals/', '/api/foods/',
             '/api/water/', '/api/sleep/', '/api/weight/',
             '/api/diet-plans/my-plan/', '/api/blog/published/',
-            '/api/notifications/', '/api/reports/weekly/',
+            '/api/notifications/', '/api/conversations/', '/api/conversations/partners/',
+            '/api/reports/weekly/', '/api/reports/monthly/',
         ]:
             r = self.client.get(path)
-            self.assertEqual(r.status_code, 200, f"API failed on {path}")
+            self.assertEqual(r.status_code, 200, f"User API failed on {path}")
 
-    def test_second_admin_email_and_partial_disabled_features_and_meal_edit(self):
-        # 2nd admin email recognized from env
+        # Calorie exceeded detection via custom meal API
+        self.client.post('/api/meals/', {
+            'meal_type': 'dinner',
+            'food_name': 'Cheese burger & fries',
+            'quantity_g': 300,
+            'calories': 1500,
+            'date': timezone.localdate().isoformat(),
+        }, content_type='application/json')
+        summary = self.client.get('/api/dashboard/summary/').json()
+        self.assertTrue(summary['calories_exceeded'])
+        self.assertGreaterEqual(summary['meals_logged'], 1)
+
+        # Dietitian login & Blog CRUD
+        self.client.login(username='drmaya', password='diet123')
+        self.assertEqual(self.client.get('/api/dashboard/overview/').status_code, 200)
+        self.assertEqual(self.client.get('/api/auth/clients/').status_code, 200)
+        created_post = self.client.post('/api/blog/manage/', {
+            'title': 'Hydration Guide',
+            'category': 'nutrition',
+            'excerpt': 'Stay hydrated daily.',
+            'content': 'Drink water regularly.',
+            'status': 'published',
+        }, content_type='application/json')
+        self.assertEqual(created_post.status_code, 201)
+        post_id = created_post.json()['id']
+        self.assertTrue(BlogPost.objects.filter(id=post_id, status='published').exists())
+
+        # Admin login & overview
+        self.client.login(username='sysadmin', password='admin123')
+        self.assertEqual(self.client.get('/api/dashboard/overview/').status_code, 200)
+        self.assertEqual(self.client.get('/api/auth/users/').status_code, 200)
+        self.assertEqual(self.client.get('/api/auth/dietitians/').status_code, 200)
+
+    def test_second_admin_and_dietitian_domain_resolution(self):
         adm2 = User.objects.filter(email='brainrot115599@gmail.com').first()
         self.assertIsNotNone(adm2)
         self.assertEqual(adm2.profile.role, 'admin')
-        self.assertEqual(get_redirect_url_for_user(adm2), reverse('health:admin_dashboard'))
 
-        # Blog management UI renders disabled Create button; write API blocked
-        self.client.login(username='drmaya', password='diet123')
-        blog_mgmt = self.client.get(reverse('blog:blog_management'))
-        self.assertEqual(blog_mgmt.status_code, 200)
-        self.assertContains(blog_mgmt, 'Create blog post')
-        self.assertEqual(self.client.post('/api/blog/manage/', {'title': 'Test'}).status_code, 405)
-
-        # Chat UI renders disabled Send button
-        self.client.login(username='alex', password='user123')
-        chat_res = self.client.get(reverse('communication:chat'))
-        self.assertEqual(chat_res.status_code, 200)
-        self.assertContains(chat_res, 'Send')
-
-        # Meal edit updates existing entry instead of creating duplicate
-        meal = MealEntry.objects.filter(user__username='alex').first()
-        count_before = MealEntry.objects.filter(user__username='alex').count()
-        self.client.post(reverse('health:add_meal'), {
-            'meal_id': str(meal.id),
-            'type': 'Breakfast',
-            'food': meal.food.name,
-            'qty': '200 g',
-            'calories': '450',
-        })
-        self.assertEqual(MealEntry.objects.filter(user__username='alex').count(), count_before)
-        meal.refresh_from_db()
-        self.assertEqual(round(meal.calories), 450)
-
-    def test_dietitian_domain_email_gets_dietitian_role(self):
         self.assertEqual(resolve_role_for_email('student@bscse.uiu.ac.bd'), 'dietitian')
         adapter = NiramoySocialAccountAdapter()
         u = User.objects.create_user(username='uiu_diet', email='student@bscse.uiu.ac.bd')
@@ -223,4 +175,30 @@ class NiramoyWorkflowTests(TestCase):
         u.profile.refresh_from_db()
         self.assertEqual(u.profile.role, 'dietitian')
         self.assertTrue(DietitianProfile.objects.filter(user=u).exists())
-        self.assertEqual(get_redirect_url_for_user(u), reverse('accounts:pending_approval'))
+
+    def test_websocket_chat_consumer(self):
+        alex = User.objects.get(username='alex')
+        maya = User.objects.get(username='drmaya')
+        conv, _ = Conversation.objects.get_or_create(user=alex, dietitian=maya)
+        self.client.login(username='alex', password='user123')
+        session_id = self.client.cookies['sessionid'].value
+
+        async def run_ws():
+            communicator = WebsocketCommunicator(
+                application,
+                f'/ws/chat/{conv.id}/',
+                headers=[
+                    (b'origin', b'https://niramoy-two.vercel.app'),
+                    (b'cookie', f'sessionid={session_id}'.encode()),
+                ],
+            )
+            connected, _ = await communicator.connect()
+            self.assertTrue(connected)
+            await communicator.send_json_to({'message': 'Hello via WS'})
+            event = await communicator.receive_json_from()
+            self.assertEqual(event['type'], 'chat_message')
+            self.assertEqual(event['message'], 'Hello via WS')
+            await communicator.disconnect()
+
+        async_to_sync(run_ws)()
+        self.assertTrue(ChatMessage.objects.filter(conversation=conv, content='Hello via WS').exists())

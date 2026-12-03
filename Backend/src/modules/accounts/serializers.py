@@ -12,16 +12,31 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class UserProfileSerializer(serializers.ModelSerializer):
+    user_id = serializers.IntegerField(source='user.id', read_only=True)
     username = serializers.CharField(source='user.username', read_only=True)
     email = serializers.EmailField(source='user.email', read_only=True)
+    is_active = serializers.BooleanField(source='user.is_active', read_only=True)
+    last_login = serializers.DateTimeField(source='user.last_login', read_only=True)
+    weight_kg = serializers.SerializerMethodField()
+    dietary_preferences = serializers.SerializerMethodField()
 
     class Meta:
         model = UserProfile
         fields = [
-            'id', 'username', 'email', 'role', 'full_name', 'phone',
-            'date_of_birth', 'gender', 'avatar', 'avatar_url', 'address', 'created_at', 'updated_at'
+            'id', 'user_id', 'username', 'email', 'role', 'full_name', 'phone',
+            'date_of_birth', 'gender', 'avatar', 'avatar_url', 'address',
+            'is_active', 'last_login', 'weight_kg', 'dietary_preferences',
+            'created_at', 'updated_at'
         ]
-        read_only_fields = ['id', 'role', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'user_id', 'role', 'is_active', 'last_login', 'created_at', 'updated_at']
+
+    def get_weight_kg(self, obj):
+        hp = getattr(obj.user, 'health_profile', None)
+        return hp.weight_kg if hp else None
+
+    def get_dietary_preferences(self, obj):
+        hp = getattr(obj.user, 'health_profile', None)
+        return hp.get_dietary_preferences_display() if hp else 'General'
 
 
 class HealthProfileSerializer(serializers.ModelSerializer):
@@ -58,14 +73,16 @@ class HealthProfileSerializer(serializers.ModelSerializer):
 
 
 class DietitianProfileSerializer(serializers.ModelSerializer):
+    user_id = serializers.IntegerField(source='user.id', read_only=True)
     full_name = serializers.CharField(source='user.profile.full_name', read_only=True)
     email = serializers.EmailField(source='user.email', read_only=True)
+    is_active = serializers.BooleanField(source='user.is_active', read_only=True)
 
     class Meta:
         model = DietitianProfile
         fields = [
-            'id', 'full_name', 'email', 'specialization', 'license_number',
-            'years_of_experience', 'bio', 'consultation_fee', 'is_verified',
+            'id', 'user_id', 'full_name', 'email', 'specialization', 'license_number',
+            'years_of_experience', 'bio', 'consultation_fee', 'is_verified', 'is_active',
             'created_at', 'updated_at'
         ]
-        read_only_fields = ['id', 'is_verified', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'user_id', 'is_verified', 'is_active', 'created_at', 'updated_at']

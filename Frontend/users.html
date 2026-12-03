@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Users – Niramoy</title>
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="mobile-overlay" id="mobile-overlay" style="display:none"></div>
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+      <main>
+        <div class="page-heading">
+          <div>
+            <h1 id="users-page-title">Users</h1>
+            <p id="users-page-sub">Manage registered users and monitor health progress.</p>
+          </div>
+        </div>
+
+        <section class="card" style="padding:19px">
+          <form id="users-search-form" class="table-tools">
+            <div class="search-box">
+              <span data-icon="search"></span>
+              <input id="users-search-input" name="q" placeholder="Search by name or email...">
+            </div>
+            <span class="record-count" id="users-count">0 users</span>
+          </form>
+
+          <div class="data-table users-table">
+            <div class="table-row table-head">
+              <span>User</span><span>Dietary goal</span><span>Weight</span><span>Status</span><span>Last active</span><span></span>
+            </div>
+            <div id="users-table-rows">
+              <div class="empty-state">Loading users...</div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/admin.js"></script>
+  <script>document.addEventListener('DOMContentLoaded', initUsersPage);</script>
+</body>
+</html>

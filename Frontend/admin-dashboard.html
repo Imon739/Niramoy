@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard – Niramoy</title>
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="mobile-overlay" id="mobile-overlay" style="display:none"></div>
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+      <main>
+        <div class="welcome-row">
+          <div>
+            <p class="eyebrow">PLATFORM OVERVIEW</p>
+            <h1>Administration dashboard</h1>
+            <p>Monitor platform health, growth, and account activity.</p>
+          </div>
+          <div class="date-control"><span data-icon="calendar" data-size="17"></span> Last 30 days</div>
+        </div>
+
+        <div class="metric-grid">
+          <section class="card metric">
+            <div class="metric-top"><span class="iconbox green" data-icon="users"></span><span class="pill">Active</span></div>
+            <p>Registered users</p><div><strong id="adm-total-users">0</strong></div>
+          </section>
+          <section class="card metric">
+            <div class="metric-top"><span class="iconbox blue" data-icon="shield"></span><span class="pill">Verified</span></div>
+            <p>Dietitians</p><div><strong id="adm-total-dietitians">0</strong></div>
+          </section>
+          <section class="card metric">
+            <div class="metric-top"><span class="iconbox orange" data-icon="clock"></span><span class="pill pill-orange">Needs review</span></div>
+            <p>Pending approvals</p><div><strong id="adm-pending-count">0</strong></div>
+          </section>
+          <section class="card metric">
+            <div class="metric-top"><span class="iconbox purple" data-icon="plan"></span><span class="pill">Live</span></div>
+            <p>Active meal plans</p><div><strong id="adm-active-plans">0</strong></div>
+          </section>
+        </div>
+
+        <div class="dashboard-grid">
+          <section class="card">
+            <div class="card-head"><div><h2>Platform growth</h2><p>Active engagement over the last 7 days</p></div><span class="pill">Live DB</span></div>
+            <div class="bar-chart admin-bars">
+              <div><span style="height:50%"></span><small>Mon</small></div>
+              <div><span style="height:64%"></span><small>Tue</small></div>
+              <div><span style="height:56%"></span><small>Wed</small></div>
+              <div><span style="height:75%"></span><small>Thu</small></div>
+              <div><span style="height:69%"></span><small>Fri</small></div>
+              <div><span style="height:92%"></span><small>Sat</small></div>
+              <div><span style="height:83%"></span><small>Sun</small></div>
+            </div>
+          </section>
+          <section class="card">
+            <div class="card-head"><div><h2>Platform activity</h2><p>Database totals</p></div></div>
+            <div class="activity-stats">
+              <div><span class="iconbox soft" data-icon="meal"></span><p><b id="adm-meals-logged">0</b><small>Meals logged</small></p></div>
+              <div><span class="iconbox soft" data-icon="chat"></span><p><b id="adm-total-messages">0</b><small>Messages sent</small></p></div>
+              <div><span class="iconbox soft" data-icon="resource"></span><p><b id="adm-total-blogs">0</b><small>Published blogs</small></p></div>
+              <div><span class="iconbox soft" data-icon="food"></span><p><b id="adm-total-foods">0</b><small>Food items</small></p></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="card" style="padding:19px">
+          <div class="card-head">
+            <div><h2>Pending dietitian approvals</h2><p>Applications awaiting credential review</p></div>
+            <a class="link-btn" href="dietitians.html">Review all <span data-icon="arrow" data-size="16"></span></a>
+          </div>
+          <div class="approval-list" id="adm-pending-list" style="margin-top:12px">
+            <div class="empty-state">Loading pending approvals...</div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script>document.addEventListener('DOMContentLoaded', initAdminDashboard);</script>
+</body>
+</html>

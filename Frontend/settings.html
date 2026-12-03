@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings – Niramoy</title>
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="mobile-overlay" id="mobile-overlay" style="display:none"></div>
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+      <main>
+        <div class="page-heading">
+          <div>
+            <h1>Settings</h1>
+            <p id="settings-subtitle">Account settings and preferences.</p>
+          </div>
+        </div>
+
+        <div class="settings-list">
+          <section class="card">
+            <span class="iconbox green" data-icon="user"></span>
+            <p><b>Account preferences</b><small id="settings-email-desc">Personal details and language</small></p>
+            <a href="health-profile.html" id="settings-manage-link" class="btn btn-ghost">Manage</a>
+          </section>
+          <section class="card">
+            <span class="iconbox blue" data-icon="bell"></span>
+            <p><b>Notifications</b><small>Email and in-app care alerts</small></p>
+            <button type="button" class="toggle-row on" onclick="this.classList.toggle('on')"><span><i></i></span>Enabled</button>
+          </section>
+          <section class="card">
+            <span class="iconbox purple" data-icon="shield"></span>
+            <p><b>Privacy &amp; security</b><small>Password and health data permissions</small></p>
+            <button type="button" class="btn btn-ghost" onclick="alert('Your health data is encrypted and accessible only to you and your assigned dietitian.')">Review</button>
+          </section>
+          <section class="card">
+            <span class="iconbox red" data-icon="logout"></span>
+            <p><b>Sign out of NIRAMOY</b><small>End your current secure session</small></p>
+            <button type="button" id="settings-logout-btn" class="btn btn-danger">Logout</button>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/health.js"></script>
+  <script>document.addEventListener('DOMContentLoaded', initSettingsPage);</script>
+</body>
+</html>

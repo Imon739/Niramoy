@@ -12,5 +12,6 @@ router.register(r'weight', api_views.WeightRecordViewSet, basename='api-weight')
 
 urlpatterns = [
     path('dashboard/summary/', api_views.DashboardSummaryAPIView.as_view(), name='api-dashboard-summary'),
+    path('dashboard/overview/', api_views.DashboardOverviewAPIView.as_view(), name='api-dashboard-overview'),
     path('', include(router.urls)),
 ]

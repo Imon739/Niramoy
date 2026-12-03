@@ -34,16 +34,17 @@ def resolve_role_for_email(email):
 
 def get_redirect_url_for_user(user):
     """Return the role-appropriate dashboard or pending approval URL."""
+    frontend_url = os.getenv('FRONTEND_URL', '').strip().rstrip('/')
     profile = getattr(user, 'profile', None)
     role = profile.role if profile else 'user'
     if role == 'admin':
-        return reverse('health:admin_dashboard')
+        return f'{frontend_url}/admin-dashboard.html' if frontend_url else reverse('health:admin_dashboard')
     if role == 'dietitian':
         dp = DietitianProfile.objects.filter(user=user).first()
         if dp and dp.is_verified and user.is_active:
-            return reverse('health:dietitian_dashboard')
-        return reverse('accounts:pending_approval')
-    return reverse('health:user_dashboard')
+            return f'{frontend_url}/dietitian-dashboard.html' if frontend_url else reverse('health:dietitian_dashboard')
+        return f'{frontend_url}/pending-approval.html' if frontend_url else reverse('accounts:pending_approval')
+    return f'{frontend_url}/dashboard.html' if frontend_url else reverse('health:user_dashboard')
 
 
 class NiramoyAccountAdapter(DefaultAccountAdapter):

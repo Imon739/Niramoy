@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pending Approval – Niramoy</title>
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+  <div class="pending-page">
+    <div class="pending-card card">
+      <a href="index.html" class="logo" aria-label="NIRAMOY Home" style="justify-content:center;margin-bottom:20px;">
+        <img src="images/niramoy-logo.png" alt="NIRAMOY">
+      </a>
+      <div class="pending-icon">
+        <span data-icon="clock" data-size="32"></span>
+      </div>
+      <h1>Dietitian Account Pending Approval</h1>
+      <p>
+        Thank you for registering as a Dietitian on <strong>NIRAMOY</strong>.
+        Your credentials are currently under review by an administrator.
+        Once approved, you will automatically gain full access to the Dietitian Dashboard.
+      </p>
+      <div class="pending-meta">
+        <span>Account: <strong id="pending-email">—</strong></span>
+        <span>Status: <span class="pill pill-orange">Pending Verification</span></span>
+      </div>
+      <div class="pending-actions">
+        <button type="button" class="btn btn-soft" id="check-approval-btn">Check Approval Status</button>
+        <a href="#" class="btn btn-ghost" id="pending-logout-btn">Sign out</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/auth.js"></script>
+  <script>document.addEventListener('DOMContentLoaded', initPendingApprovalPage);</script>
+</body>
+</html>

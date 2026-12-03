@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dietitian Management – Niramoy</title>
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="mobile-overlay" id="mobile-overlay" style="display:none"></div>
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+      <main>
+        <div class="page-heading">
+          <div>
+            <h1>Dietitian management</h1>
+            <p>Review applications, credentials, and account status.</p>
+          </div>
+        </div>
+
+        <div class="report-tabs">
+          <button type="button" class="active" id="dt-btn-pending">Pending applications <span id="dt-pending-count">0</span></button>
+          <button type="button" id="dt-btn-approved">Approved dietitians</button>
+          <button type="button" id="dt-btn-suspended">Suspended</button>
+        </div>
+
+        <section class="card" style="padding:19px" id="dt-tab-pending">
+          <div class="card-head"><div><h2>Pending applications</h2><p>Verify qualifications before granting platform access.</p></div></div>
+          <div class="approval-list" id="dt-pending-list" style="margin-top:12px">
+            <div class="empty-state">Loading applications...</div>
+          </div>
+        </section>
+
+        <section class="card" style="padding:19px;display:none" id="dt-tab-approved">
+          <div class="card-head"><div><h2>Approved dietitians</h2><p>Active verified dietitians on NIRAMOY.</p></div></div>
+          <div class="approval-list" id="dt-approved-list" style="margin-top:12px">
+            <div class="empty-state">Loading approved dietitians...</div>
+          </div>
+        </section>
+
+        <section class="card" style="padding:19px;display:none" id="dt-tab-suspended">
+          <div class="card-head"><div><h2>Suspended accounts</h2><p>Rejected or suspended dietitian accounts.</p></div></div>
+          <div class="approval-list" id="dt-suspended-list" style="margin-top:12px">
+            <div class="empty-state">Loading suspended accounts...</div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/admin.js"></script>
+  <script>document.addEventListener('DOMContentLoaded', initDietitiansPage);</script>
+</body>
+</html>

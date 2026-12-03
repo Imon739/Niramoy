@@ -22,8 +22,13 @@ class ChatMessageSerializer(serializers.ModelSerializer):
 class ConversationSerializer(serializers.ModelSerializer):
     user_name = serializers.CharField(source='user.profile.full_name', read_only=True)
     dietitian_name = serializers.CharField(source='dietitian.profile.full_name', read_only=True)
+    last_message = serializers.SerializerMethodField()
 
     class Meta:
         model = Conversation
-        fields = ['id', 'user', 'user_name', 'dietitian', 'dietitian_name', 'subject', 'last_message_at', 'created_at']
+        fields = ['id', 'user', 'user_name', 'dietitian', 'dietitian_name', 'subject', 'last_message', 'last_message_at', 'created_at']
         read_only_fields = ['id', 'created_at']
+
+    def get_last_message(self, obj):
+        msg = obj.messages.order_by('-created_at').first()
+        return msg.content[:40] if msg else 'No messages yet'

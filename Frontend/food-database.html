@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Food Database – Niramoy</title>
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="mobile-overlay" id="mobile-overlay" style="display:none"></div>
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+      <main>
+        <div class="page-heading">
+          <div>
+            <h1>Food database</h1>
+            <p>Manage foods and standardized nutritional information.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="open-food-modal-btn">
+            <span data-icon="plus" data-size="17"></span> Add food
+          </button>
+        </div>
+
+        <section class="card" style="padding:19px">
+          <form id="food-search-form" class="table-tools">
+            <div class="search-box">
+              <span data-icon="search"></span>
+              <input id="food-search-input" name="q" placeholder="Search food database...">
+            </div>
+            <span class="record-count" id="foods-count">0 food items</span>
+          </form>
+
+          <div class="data-table food-table">
+            <div class="table-row table-head">
+              <span>Food</span><span>Category</span><span>Serving</span><span>Calories</span><span>Protein</span><span>Carbs</span><span>Fat</span><span>Fiber</span><span></span>
+            </div>
+            <div id="food-table-rows">
+              <div class="empty-state">Loading food items...</div>
+            </div>
+          </div>
+        </section>
+
+        <div class="modal-backdrop" id="food-modal" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+          <div class="modal" onclick="event.stopPropagation()">
+            <div class="modal-head">
+              <div><h2 id="food-modal-title">Add food item</h2><p>Enter nutritional values per 100g.</p></div>
+              <button type="button" onclick="document.getElementById('food-modal').style.display='none'"><span data-icon="close"></span></button>
+            </div>
+            <form class="form-grid two" id="food-form">
+              <input type="hidden" name="food_id" id="food-id-input" value="">
+              <label>Food name<input name="name" id="food-name-input" required placeholder="e.g. Greek yogurt"></label>
+              <label>Category
+                <select name="category" id="food-cat-input">
+                  <option value="protein">Protein</option>
+                  <option value="grain">Grain &amp; Cereal</option>
+                  <option value="vegetable">Vegetable</option>
+                  <option value="fruit">Fruit</option>
+                  <option value="dairy">Dairy</option>
+                  <option value="snack">Snack</option>
+                  <option value="beverage">Beverage</option>
+                  <option value="other">Other</option>
+                </select>
+              </label>
+              <label>Calories (per 100g)<input name="calories" id="food-cal-input" type="number" step="0.1" value="100" required></label>
+              <label>Protein (g)<input name="protein" id="food-prot-input" type="number" step="0.1" value="10" required></label>
+              <label>Carbohydrates (g)<input name="carbs" id="food-carb-input" type="number" step="0.1" value="12" required></label>
+              <label>Fat (g)<input name="fat" id="food-fat-input" type="number" step="0.1" value="3" required></label>
+              <label class="full">Fiber (g)<input name="fiber" id="food-fib-input" type="number" step="0.1" value="2"></label>
+              <div class="modal-actions full">
+                <button type="button" class="btn btn-ghost" onclick="document.getElementById('food-modal').style.display='none'">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="food-submit-btn">Save food</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/admin.js"></script>
+  <script>document.addEventListener('DOMContentLoaded', initFoodDatabasePage);</script>
+</body>
+</html>
