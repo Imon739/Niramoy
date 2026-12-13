@@ -1,0 +1,67 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load static %}
+
+{% block title %}Water Tracking – Niramoy{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-heading">
+  <div>
+    <h1>Water Tracking</h1>
+    <p>Build a healthy hydration habit every day.</p>
+  </div>
+  <form method="post" style="display:inline">
+    {% csrf_token %}
+    <input type="hidden" name="amount_ml" value="250">
+    <button type="submit" class="btn btn-primary">{% include 'includes/icons.html' with icon='plus' size=17 %} Add water</button>
+  </form>
+</div>
+
+<div class="tracker-grid">
+  <section class="card tracker-hero">
+    <span class="iconbox blue">{% include 'includes/icons.html' with icon='water' size=28 %}</span>
+    <p>Today's intake</p>
+    <h2>{{ water_total }} ml</h2>
+    <p>Daily goal: {{ water_goal }} ml</p>
+    <div class="progress"><span style="width: {{ water_percent }}%; background: #3989e8"></span></div>
+    <div class="quick-add">
+      <form method="post" style="display:flex;gap:7px;width:100%">
+        {% csrf_token %}
+        <button type="submit" name="amount_ml" value="250">+ 250 ml</button>
+        <button type="submit" name="amount_ml" value="500">+ 500 ml</button>
+        <button type="submit" name="amount_ml" value="750">+ 750 ml</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div><h2>Weekly trend</h2><p>Your last 7 days</p></div>
+    </div>
+    <div class="chart-wrap">
+      <svg viewBox="0 0 560 165" preserveAspectRatio="none" class="line-chart">
+        <line x1="0" x2="560" y1="25" y2="25" stroke="#e9eeec" stroke-dasharray="4 5"/>
+        <line x1="0" x2="560" y1="60" y2="60" stroke="#e9eeec" stroke-dasharray="4 5"/>
+        <line x1="0" x2="560" y1="95" y2="95" stroke="#e9eeec" stroke-dasharray="4 5"/>
+        <line x1="0" x2="560" y1="130" y2="130" stroke="#e9eeec" stroke-dasharray="4 5"/>
+        <polyline points="10,120 95,75 180,100 265,48 350,83 435,35 550,60" fill="none" stroke="#3989e8" stroke-width="3"/>
+      </svg>
+      <div class="chart-labels"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+    </div>
+  </section>
+</div>
+
+<section class="card" style="padding:20px">
+  <div class="card-head"><div><h2>Recent history</h2><p>Your latest recorded entries</p></div></div>
+  <div class="history-list" style="margin-top:12px">
+    {% for entry in history %}
+    <div>
+      <span class="iconbox soft">{% include 'includes/icons.html' with icon='calendar' size=18 %}</span>
+      <p><b>{{ entry.date|date:"l, M d" }}</b><small>Hydration entry</small></p>
+      <strong>{{ entry.amount_ml }} ml</strong>
+    </div>
+    {% empty %}
+    <div class="empty-state">No water intake recorded yet. Click "+ 250 ml" above to log your first glass.</div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

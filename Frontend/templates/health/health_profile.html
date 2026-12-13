@@ -1,0 +1,96 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load static %}
+
+{% block title %}Health Profile – Niramoy{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-heading">
+  <div>
+    <h1>Health profile</h1>
+    <p>Keep your health information current for better personalized guidance.</p>
+  </div>
+  <button class="btn btn-primary" id="save-profile-btn">Save changes</button>
+</div>
+
+<form method="post" action="{% url 'health:health_profile' %}" id="health-profile-form">
+  {% csrf_token %}
+  <div class="profile-grid">
+    <section class="card" style="padding:20px">
+      <div class="profile-title">
+        <span class="avatar avatar-lg">{{ user_initials|default:"AM" }}</span>
+        <div>
+          <h2>{{ user_display_name|default:"Alex Morgan" }}</h2>
+          <p>Member since {{ member_since|default:"January 2024" }}</p>
+        </div>
+        <span class="pill">Profile {{ profile_completion|default:"90" }}%</span>
+      </div>
+      <div class="bmi-panel">
+        <div>
+          <span>Your BMI</span>
+          <strong>{{ bmi|default:"23.5" }}</strong>
+        </div>
+        <div>
+          <span class="pill">{{ bmi_status|default:"Healthy range" }}</span>
+          <small>18.5 – 24.9 is considered healthy</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="padding:20px">
+      <h2>Personal information</h2>
+      <div class="form-grid two">
+        <label>Age<input name="age" value="{{ profile.age|default:'28' }}"></label>
+        <label>Gender
+          <select name="gender">
+            <option {% if profile.gender == 'Male' %}selected{% endif %}>Male</option>
+            <option {% if profile.gender == 'Female' %}selected{% endif %}>Female</option>
+            <option {% if profile.gender == 'Prefer not to say' %}selected{% endif %}>Prefer not to say</option>
+          </select>
+        </label>
+        <label>Height (cm)<input name="height" value="{{ profile.height|default:'175' }}"></label>
+        <label>Current weight (kg)<input name="current_weight" value="{{ profile.current_weight|default:'72' }}"></label>
+        <label>Target weight (kg)<input name="target_weight" value="{{ profile.target_weight|default:'68' }}"></label>
+        <label>Activity level
+          <select name="activity_level">
+            <option>Moderately active</option>
+            <option>Lightly active</option>
+            <option>Very active</option>
+          </select>
+        </label>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" style="padding:20px">
+    <h2>Diet &amp; health preferences</h2>
+    <div class="form-grid two">
+      <label>Dietary preference
+        <select name="dietary_preference">
+          <option>Balanced</option>
+          <option>Vegetarian</option>
+          <option>Vegan</option>
+          <option>Low carb</option>
+        </select>
+      </label>
+      <label>Primary health goal
+        <select name="health_goal">
+          <option>Lose weight gradually</option>
+          <option>Build muscle</option>
+          <option>Improve energy</option>
+        </select>
+      </label>
+      <label>Allergies<input name="allergies" value="{{ profile.allergies|default:'Peanuts' }}"></label>
+      <label>Health considerations<input name="health_considerations" value="{{ profile.health_considerations|default:'' }}" placeholder="Add any relevant conditions"></label>
+    </div>
+  </section>
+</form>
+
+<script>
+document.getElementById('save-profile-btn').addEventListener('click', function() {
+  var btn = this;
+  btn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg> Saved';
+  setTimeout(function() { btn.textContent = 'Save changes'; }, 1800);
+  document.getElementById('health-profile-form').submit();
+});
+</script>
+{% endblock %}
