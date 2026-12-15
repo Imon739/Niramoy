@@ -40,7 +40,8 @@ def health_blog_view(request):
 def blog_detail_view(request, slug):
     ctx = get_base_context(request, 'Health Blog')
     post = get_object_or_404(BlogPost, slug=slug, status='published')
-    BlogPost.objects.filter(id=post.id).update(views_count=post.views_count + 1)
+    if not is_feature_frozen('blog_engagement'):
+        BlogPost.objects.filter(id=post.id).update(views_count=post.views_count + 1)
     ctx['post'] = post
     ctx['paragraphs'] = [p.strip() for p in post.content.replace('\r\n', '\n').split('\n\n') if p.strip()]
     ctx['tags_list'] = [t.strip() for t in post.tags.split(',') if t.strip()]

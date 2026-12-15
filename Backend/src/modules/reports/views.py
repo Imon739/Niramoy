@@ -67,20 +67,56 @@ def _build_report_data(user, days=7):
     }
 
 
+def _unavailable_report_data(days=7):
+    return {
+        'avg_calories': '—',
+        'cal_target': '—',
+        'weight_change': '—',
+        'avg_water': '—',
+        'avg_sleep': '—',
+        'cal_days_met': 0,
+        'cal_pct': 0,
+        'water_days_met': 0,
+        'water_pct': 0,
+        'sleep_days_met': 0,
+        'sleep_pct': 0,
+        'days': days,
+        'daily_points': [],
+    }
+
+
 @role_required('user')
 def reports_view(request):
     ctx = get_base_context(request, 'Reports')
-    if is_feature_frozen('export_reports') and has_export_params(request.GET):
+    if (
+        is_feature_frozen('export_reports')
+        and not is_feature_frozen('reports_analytics')
+        and has_export_params(request.GET)
+    ):
         messages.error(request, FEATURE_FROZEN_MESSAGE)
-    ctx.update(_build_report_data(request.user, days=7))
+    data = (
+        _unavailable_report_data()
+        if is_feature_frozen('reports_analytics')
+        else _build_report_data(request.user, days=7)
+    )
+    ctx.update(data)
     return render(request, 'reports/reports.html', ctx)
 
 
 @role_required('admin')
 def admin_reports_view(request):
     ctx = get_base_context(request, 'Reports')
-    if is_feature_frozen('export_reports') and has_export_params(request.GET):
+    if (
+        is_feature_frozen('export_reports')
+        and not is_feature_frozen('reports_analytics')
+        and has_export_params(request.GET)
+    ):
         messages.error(request, FEATURE_FROZEN_MESSAGE)
-    ctx.update(_build_report_data(request.user, days=7))
+    data = (
+        _unavailable_report_data()
+        if is_feature_frozen('reports_analytics')
+        else _build_report_data(request.user, days=7)
+    )
+    ctx.update(data)
     ctx['is_admin_report'] = True
     return render(request, 'reports/reports.html', ctx)

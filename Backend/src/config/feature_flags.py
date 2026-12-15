@@ -13,12 +13,18 @@ FEATURE_FROZEN_MESSAGE = 'This feature is temporarily unavailable.'
 
 # Set a flag to False to re-enable the corresponding feature.
 FROZEN_FEATURES = {
+    'health_profile': True,
+    'health_tracking': True,
+    'nutrition_tracking': True,
+    'food_database': True,
+    'meal_plans': True,
     'messaging': True,
     'blog_writing': True,
     'blog_engagement': True,
     'realtime_notifications': True,
     'advanced_search_filtering': True,
     'export_reports': True,
+    'reports_analytics': True,
 }
 
 SEARCH_FILTER_QUERY_KEYS = frozenset({'search', 'q', 'ordering', 'filter'})

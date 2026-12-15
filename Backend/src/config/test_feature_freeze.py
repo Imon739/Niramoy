@@ -10,7 +10,7 @@ from config.feature_flags import FEATURE_FROZEN_MESSAGE
 from modules.accounts.models import DietitianProfile, UserProfile
 from modules.blog.models import BlogPost
 from modules.communication.models import ChatMessage, Conversation, Notification
-from modules.health.models import Food, MealEntry, SleepRecord, WaterIntake, WeightRecord
+from modules.health.models import Food, MealEntry
 from modules.nutrition.models import DietPlan
 
 
@@ -55,9 +55,9 @@ class FeatureFreezeTests(TestCase):
         post_res = self.client.post(
             reverse('communication:chat'),
             {'content': 'Should not be saved'},
-            follow=True,
         )
-        self.assertContains(post_res, FEATURE_FROZEN_MESSAGE)
+        self.assertEqual(post_res.status_code, 503)
+        self.assertContains(post_res, FEATURE_FROZEN_MESSAGE, status_code=503)
 
         # WebSocket chat rejects connection
         async def check_ws():
@@ -103,8 +103,9 @@ class FeatureFreezeTests(TestCase):
             {'post_id': str(post.id), 'action': 'toggle_status'},
             {'post_id': str(post.id), 'action': 'delete'},
         ]:
-            post_res = self.client.post(reverse('blog:blog_management'), payload, follow=True)
-            self.assertContains(post_res, FEATURE_FROZEN_MESSAGE)
+            post_res = self.client.post(reverse('blog:blog_management'), payload)
+            self.assertEqual(post_res.status_code, 503)
+            self.assertContains(post_res, FEATURE_FROZEN_MESSAGE, status_code=503)
 
         self.assertEqual(BlogPost.objects.count(), blog_count_before)
 
@@ -119,7 +120,7 @@ class FeatureFreezeTests(TestCase):
         self.assertEqual(detail_page.status_code, 200)
         self.assertContains(detail_page, published_post.title)
 
-    def test_notifications_frozen_and_meal_plan_creation_still_works(self):
+    def test_notifications_and_meal_plan_operations_are_frozen(self):
         self.client.login(username='alex', password='user123')
         alex = User.objects.get(username='alex')
         notif = Notification.objects.filter(user=alex).first()
@@ -144,7 +145,7 @@ class FeatureFreezeTests(TestCase):
 
         async_to_sync(check_notif_ws)()
 
-        # Dietitian assigning a meal plan MUST still work without creating a notification
+        # Dietitian meal-plan writes are frozen and do not create related notifications.
         self.client.login(username='drmaya', password='diet123')
         plans_before = DietPlan.objects.count()
         plan_res = self.client.post(reverse('nutrition:meal_plans'), {
@@ -159,25 +160,31 @@ class FeatureFreezeTests(TestCase):
             'notes': 'Keep hydrated',
             'action': 'assign',
         })
-        self.assertEqual(plan_res.status_code, 302)
-        self.assertEqual(DietPlan.objects.count(), plans_before + 1)
+        self.assertEqual(plan_res.status_code, 503)
+        self.assertContains(plan_res, FEATURE_FROZEN_MESSAGE, status_code=503)
+        self.assertEqual(DietPlan.objects.count(), plans_before)
         self.assertEqual(Notification.objects.count(), notif_count_before)
 
-    def test_advanced_search_filtering_frozen_while_basic_retrieval_works(self):
+    def test_health_apis_frozen_and_search_filtering_rejected(self):
         self.client.login(username='alex', password='user123')
 
-        # Basic retrieval without search/filter params works
+        # Health and food APIs are frozen, including read operations.
         for path in [
             '/api/foods/',
             '/api/meals/',
             '/api/water/',
             '/api/sleep/',
             '/api/weight/',
-            '/api/blog/published/',
-            '/api/auth/activity-history/',
+            '/api/dashboard/summary/',
+            '/api/auth/health-profile/',
         ]:
             res = self.client.get(path)
-            self.assertEqual(res.status_code, 200, f"Basic retrieval failed for {path}")
+            self.assertEqual(res.status_code, 503, f"Expected frozen API for {path}")
+            self.assertEqual(res.json().get('detail'), FEATURE_FROZEN_MESSAGE)
+
+        # Read-only blog and account activity endpoints remain available without filters.
+        self.assertEqual(self.client.get('/api/blog/published/').status_code, 200)
+        self.assertEqual(self.client.get('/api/auth/activity-history/').status_code, 200)
 
         # Direct API requests with search/filter/ordering params are rejected
         for path in [
@@ -193,25 +200,54 @@ class FeatureFreezeTests(TestCase):
             self.assertEqual(res.status_code, 503, f"Expected 503 for {path}")
             self.assertEqual(res.json().get('detail'), FEATURE_FROZEN_MESSAGE)
 
+        meal_count = MealEntry.objects.filter(user__username='alex').count()
+        for method, path, payload in [
+            ('post', '/api/meals/', {'meal_type': 'breakfast'}),
+            ('put', '/api/auth/health-profile/', {'weight_kg': 1}),
+            ('post', '/api/diet-plans/', {'title': 'Blocked plan'}),
+            ('post', '/api/foods/', {'name': 'Blocked food'}),
+        ]:
+            response = getattr(self.client, method)(
+                path,
+                data=payload,
+                content_type='application/json',
+            )
+            self.assertEqual(response.status_code, 503)
+            self.assertEqual(response.json().get('detail'), FEATURE_FROZEN_MESSAGE)
+        self.assertEqual(MealEntry.objects.filter(user__username='alex').count(), meal_count)
+
         # Template search/filter shows freeze message and returns unfiltered page
+        health_profile_page = self.client.get(reverse('health:health_profile'))
+        self.assertEqual(health_profile_page.status_code, 200)
+        self.assertContains(health_profile_page, FEATURE_FROZEN_MESSAGE)
+
         blog_search = self.client.get(f"{reverse('blog:health_blog')}?q=nonexistent_xyz")
         self.assertEqual(blog_search.status_code, 200)
         self.assertContains(blog_search, FEATURE_FROZEN_MESSAGE)
         self.assertGreaterEqual(len(blog_search.context['posts']), 1)
 
         self.client.login(username='sysadmin', password='admin123')
+        admin_feature_page = self.client.get('/djadmin/health/food/add/')
+        self.assertEqual(admin_feature_page.status_code, 503)
+        self.assertContains(admin_feature_page, FEATURE_FROZEN_MESSAGE, status_code=503)
         food_search = self.client.get(f"{reverse('health:food_database')}?q=nonexistent_xyz")
         self.assertEqual(food_search.status_code, 200)
         self.assertContains(food_search, FEATURE_FROZEN_MESSAGE)
         self.assertGreaterEqual(food_search.context['foods'].count(), 1)
 
-    def test_exports_frozen_while_reports_and_charts_work(self):
+    def test_reports_analytics_and_exports_are_frozen(self):
         self.client.login(username='alex', password='user123')
 
-        # Normal report endpoints and pages work
-        self.assertEqual(self.client.get('/api/reports/weekly/').status_code, 200)
-        self.assertEqual(self.client.get('/api/reports/monthly/').status_code, 200)
-        self.assertEqual(self.client.get(reverse('reports:reports')).status_code, 200)
+        # Report API data is not available in authentication-only mode.
+        for path in ['/api/reports/weekly/', '/api/reports/monthly/']:
+            res = self.client.get(path)
+            self.assertEqual(res.status_code, 503)
+            self.assertEqual(res.json().get('detail'), FEATURE_FROZEN_MESSAGE)
+
+        report_page = self.client.get(reverse('reports:reports'))
+        self.assertEqual(report_page.status_code, 200)
+        self.assertContains(report_page, FEATURE_FROZEN_MESSAGE)
+        self.assertEqual(report_page.context['avg_calories'], '—')
 
         # Export attempts are rejected
         for path in [
@@ -227,42 +263,36 @@ class FeatureFreezeTests(TestCase):
         self.assertEqual(rep_export.status_code, 200)
         self.assertContains(rep_export, FEATURE_FROZEN_MESSAGE)
 
-    def test_core_user_dietitian_admin_flows_remain_active(self):
-        # User health tracking + meal plan viewing + auth
+    def test_auth_account_flows_remain_active_while_feature_writes_are_frozen(self):
+        # Authentication and account management remain active.
         self.client.login(username='alex', password='user123')
         self.assertEqual(self.client.get('/api/auth/me/').status_code, 200)
-        self.assertEqual(self.client.get('/api/dashboard/summary/').status_code, 200)
-        self.assertEqual(self.client.get('/api/diet-plans/my-plan/').status_code, 200)
+        self.assertEqual(self.client.put('/api/auth/me/', {'full_name': 'Alex Updated'}, content_type='application/json').status_code, 200)
 
-        water_before = WaterIntake.objects.count()
-        self.assertEqual(self.client.post(reverse('health:water_tracking'), {'amount_ml': '250'}).status_code, 302)
-        self.assertEqual(WaterIntake.objects.count(), water_before + 1)
-
-        sleep_before = SleepRecord.objects.count()
-        self.assertEqual(self.client.post(reverse('health:sleep_tracking'), {'duration_hours': '8', 'quality': 'good'}).status_code, 302)
-        self.assertEqual(SleepRecord.objects.count(), sleep_before + 1)
-
-        weight_before = WeightRecord.objects.count()
-        self.assertEqual(self.client.post(reverse('health:weight_tracking'), {'weight_kg': '71.5'}).status_code, 302)
-        self.assertEqual(WeightRecord.objects.count(), weight_before + 1)
-
-        meals_before = MealEntry.objects.count()
-        self.assertEqual(self.client.post(reverse('health:add_meal'), {
+        for path, payload in [
+            (reverse('health:water_tracking'), {'amount_ml': '250'}),
+            (reverse('health:sleep_tracking'), {'duration_hours': '8', 'quality': 'good'}),
+            (reverse('health:weight_tracking'), {'weight_kg': '71.5'}),
+            (reverse('health:add_meal'), {
             'type': 'Breakfast', 'food': 'Oatmeal', 'qty': '150 g', 'calories': '300',
-        }).status_code, 302)
-        self.assertEqual(MealEntry.objects.count(), meals_before + 1)
+            }),
+        ]:
+            response = self.client.post(path, payload)
+            self.assertEqual(response.status_code, 503)
+            self.assertContains(response, FEATURE_FROZEN_MESSAGE, status_code=503)
 
-        # Admin food management & dietitian approval
+        # Admin account management and dietitian approval remain active; food writes do not.
         self.client.login(username='sysadmin', password='admin123')
         self.assertEqual(self.client.get(reverse('health:admin_dashboard')).status_code, 200)
         self.assertEqual(self.client.get(reverse('accounts:admin_users')).status_code, 200)
         self.assertEqual(self.client.get(reverse('accounts:admin_dietitians')).status_code, 200)
         foods_before = Food.objects.count()
-        self.assertEqual(self.client.post(reverse('health:food_database'), {
+        food_response = self.client.post(reverse('health:food_database'), {
             'name': 'Test Quinoa', 'category': 'grain', 'calories': '120',
             'protein': '4.4', 'carbs': '21.3', 'fat': '1.9', 'fiber': '2.8',
-        }).status_code, 302)
-        self.assertEqual(Food.objects.count(), foods_before + 1)
+        })
+        self.assertEqual(food_response.status_code, 503)
+        self.assertEqual(Food.objects.count(), foods_before)
 
         # Unverified dietitian approval works
         pending_user = User.objects.create_user(username='newdiet', email='newdiet@example.com', password='password123')
@@ -273,12 +303,18 @@ class FeatureFreezeTests(TestCase):
         self.assertTrue(dp.is_verified)
 
     @override_settings(FROZEN_FEATURES={
+        'health_profile': False,
+        'health_tracking': False,
+        'nutrition_tracking': False,
+        'food_database': False,
+        'meal_plans': False,
         'messaging': False,
         'blog_writing': False,
         'blog_engagement': False,
         'realtime_notifications': False,
         'advanced_search_filtering': False,
         'export_reports': False,
+        'reports_analytics': False,
     })
     def test_unfreezing_flags_restores_features(self):
         self.client.login(username='alex', password='user123')

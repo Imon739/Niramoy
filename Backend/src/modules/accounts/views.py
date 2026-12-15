@@ -52,6 +52,27 @@ def get_base_context(request, active_page='Dashboard'):
     user = request.user
     profile = getattr(user, 'profile', None)
     role = profile.role if profile else 'user'
+    page_features = {
+        'Dashboard': 'health_tracking',
+        'Health Profile': 'health_profile',
+        'Meal Tracking': 'health_tracking',
+        'Water Tracking': 'health_tracking',
+        'Sleep Tracking': 'health_tracking',
+        'Weight Tracking': 'health_tracking',
+        'Settings': 'health_profile',
+        'My Users': 'health_tracking',
+        'Meal Plans': 'meal_plans',
+        'Nutrition': 'nutrition_tracking',
+        'Blog Management': 'blog_writing',
+        'Messages': 'messaging',
+        'Chat': 'messaging',
+        'Reports': 'reports_analytics',
+        'Food Database': 'food_database',
+    }
+    page_feature = page_features.get(active_page)
+    if page_feature and is_feature_frozen(page_feature):
+        messages.info(request, FEATURE_FROZEN_MESSAGE)
+
     display_name = (profile.full_name if profile and profile.full_name else user.get_full_name() or user.username)
     parts = display_name.replace('Dr. ', '').split()
     initials = ''.join(p[0].upper() for p in parts[:2]) if parts else 'U'

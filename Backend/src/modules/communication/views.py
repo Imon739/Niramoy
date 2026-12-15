@@ -15,6 +15,17 @@ def _chat_page(request, active_page):
     role = ctx['user_role']
     messaging_frozen = is_feature_frozen('messaging')
 
+    if messaging_frozen:
+        ctx.update({
+            'conversations': [],
+            'available_partners': User.objects.none(),
+            'active_conv': None,
+            'active_other_name': 'Care Team',
+            'active_other_initials': 'CT',
+            'chat_messages': [],
+        })
+        return render(request, 'communication/chat.html', ctx)
+
     # Start or open conversation with a chosen partner (?with=<id>)
     partner_id = request.GET.get('with')
     if partner_id and partner_id.isdigit():
