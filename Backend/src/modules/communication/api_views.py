@@ -6,6 +6,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from config.feature_flags import FeatureFreezeMixin
+from modules.accounts.activity_logger import log_activity
 from .models import Notification, Conversation, ChatMessage
 from .serializers import NotificationSerializer, ConversationSerializer, ChatMessageSerializer
 
@@ -57,3 +58,11 @@ class ChatMessageViewSet(FeatureFreezeMixin, viewsets.ModelViewSet):
         msg = serializer.save(sender=self.request.user)
         msg.conversation.last_message_at = timezone.now()
         msg.conversation.save(update_fields=['last_message_at'])
+        log_activity(
+            user=self.request.user,
+            action='CONSULTATION_MESSAGE',
+            description='Sent a consultation message.',
+            related_table='chat_messages',
+            related_record_id=msg.id,
+            request=self.request,
+        )

@@ -12,6 +12,7 @@ from config.feature_flags import (
     is_feature_frozen,
 )
 from .models import UserProfile, HealthProfile, DietitianProfile
+from .activity_logger import log_activity
 from .adapters import resolve_role_for_email
 
 def get_nav_items(role):
@@ -154,10 +155,15 @@ def login_view(request):
             if not user.is_active:
                 messages.error(request, 'Your account is inactive. Please contact support.')
             else:
-                login(request, user)
                 profile, _ = UserProfile.objects.get_or_create(user=user)
+                login(request, user)
                 return redirect_by_role(profile.role, user)
         else:
+            log_activity(
+                action='LOGIN_FAILED',
+                description='Failed sign-in attempt.',
+                request=request,
+            )
             messages.error(request, 'Invalid email or password.')
 
     return render(request, 'accounts/login.html')
@@ -194,12 +200,36 @@ def register_view(request):
                 counter += 1
 
             user = User.objects.create_user(username=username, email=email, password=password)
-            UserProfile.objects.create(user=user, role=role, full_name=full_name or username)
+            profile = UserProfile.objects.create(user=user, role=role, full_name=full_name or username)
+            log_activity(
+                user=user,
+                action='PROFILE_CREATE',
+                description='Created account profile.',
+                related_table='user_profiles',
+                related_record_id=profile.id,
+                request=request,
+            )
             if role == 'user':
-                HealthProfile.objects.create(user=user)
+                health_profile = HealthProfile.objects.create(user=user)
+                log_activity(
+                    user=user,
+                    action='HEALTH_PROFILE_CREATE',
+                    description='Created health profile.',
+                    related_table='health_profiles',
+                    related_record_id=health_profile.id,
+                    request=request,
+                )
             elif role == 'dietitian':
                 DietitianProfile.objects.create(user=user, is_verified=False)
 
+            log_activity(
+                user=user,
+                action='REGISTER',
+                description='Created an account.',
+                related_table='auth_user',
+                related_record_id=user.id,
+                request=request,
+            )
             login(request, user, backend='django.contrib.auth.backends.ModelBackend')
             if role == 'dietitian':
                 messages.info(request, 'Your dietitian application has been submitted for Admin approval.')
@@ -223,6 +253,15 @@ def pending_approval_view(request):
 
 
 def logout_view(request):
+    if request.user.is_authenticated:
+        log_activity(
+            user=request.user,
+            action='LOGOUT',
+            description='Signed out.',
+            related_table='auth_user',
+            related_record_id=request.user.id,
+            request=request,
+        )
     logout(request)
     return redirect('accounts:login')
 
@@ -238,6 +277,13 @@ def dietitian_users_view(request):
         q = ''
     elif q:
         users_qs = users_qs.filter(profile__full_name__icontains=q) | users_qs.filter(email__icontains=q)
+    log_activity(
+    user=request.user,
+    action='DIETITIAN_VIEW_CLIENTS',
+    description='Viewed the client directory.',
+    related_table='auth_user',
+    request=request,
+    )
     rows = []
     for u in users_qs:
         hp = getattr(u, 'health_profile', None)
@@ -266,11 +312,27 @@ def dietitian_profile_settings_view(request):
         profile.full_name = request.POST.get('full_name', profile.full_name)
         profile.phone = request.POST.get('phone', profile.phone)
         profile.save()
+        log_activity(
+            user=request.user,
+            action='PROFILE_UPDATE',
+            description='Updated account profile.',
+            related_table='user_profiles',
+            related_record_id=profile.id,
+            request=request,
+        )
         dp.specialization = request.POST.get('specialization', dp.specialization)
         dp.license_number = request.POST.get('license_number', dp.license_number)
         dp.years_of_experience = int(request.POST.get('years_of_experience', dp.years_of_experience) or 0)
         dp.bio = request.POST.get('bio', dp.bio)
         dp.save()
+        log_activity(
+            user=request.user,
+            action='DIETITIAN_PROFILE_UPDATE',
+            description='Updated dietitian profile.',
+            related_table='dietitian_profiles',
+            related_record_id=dp.id,
+            request=request,
+        )
         messages.success(request, 'Profile updated successfully.')
         return redirect('accounts:dietitian_profile_settings')
     ctx['profile'] = profile
@@ -315,6 +377,14 @@ def admin_toggle_user_view(request, user_id):
         if target and target != request.user:
             target.is_active = not target.is_active
             target.save()
+            log_activity(
+                user=request.user,
+                action='USER_ACTIVATE' if target.is_active else 'USER_DEACTIVATE',
+                description='Changed a user account activation status.',
+                related_table='auth_user',
+                related_record_id=target.id,
+                request=request,
+            )
             messages.success(request, f"User {target.email} status updated.")
     return redirect('accounts:admin_users')
 
@@ -341,11 +411,27 @@ def admin_dietitian_action_view(request, dp_id, action):
                 dp.user.is_active = True
                 dp.user.save()
                 dp.save()
+                log_activity(
+                    user=request.user,
+                    action='DIETITIAN_APPROVE',
+                    description='Approved a dietitian account.',
+                    related_table='dietitian_profiles',
+                    related_record_id=dp.id,
+                    request=request,
+                )
                 messages.success(request, f"{dp.user.profile.full_name or dp.user.username} approved.")
             elif action == 'reject':
                 dp.is_verified = False
                 dp.user.is_active = False
                 dp.user.save()
                 dp.save()
+                log_activity(
+                    user=request.user,
+                    action='DIETITIAN_REJECT',
+                    description='Rejected or suspended a dietitian account.',
+                    related_table='dietitian_profiles',
+                    related_record_id=dp.id,
+                    request=request,
+                )
                 messages.success(request, f"{dp.user.profile.full_name or dp.user.username} rejected/suspended.")
     return redirect('accounts:admin_dietitians')

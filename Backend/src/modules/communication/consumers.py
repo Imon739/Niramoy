@@ -4,6 +4,7 @@ from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
 from django.utils import timezone
 from config.feature_flags import FEATURE_FROZEN_MESSAGE, is_feature_frozen
+from modules.accounts.activity_logger import log_activity
 
 
 class ChatConsumer(AsyncWebsocketConsumer):
@@ -46,7 +47,15 @@ class ChatConsumer(AsyncWebsocketConsumer):
         if not content:
             return
         user = self.scope['user']
-        saved = await self.save_message(user.id, self.conversation_id, content)
+        client = self.scope.get('client')
+        headers = dict(self.scope.get('headers', []))
+        saved = await self.save_message(
+            user.id,
+            self.conversation_id,
+            content,
+            client[0] if client else None,
+            headers.get(b'user-agent', b'').decode('utf-8', errors='replace'),
+        )
         await self.channel_layer.group_send(
             self.room_group_name,
             {
@@ -88,12 +97,21 @@ class ChatConsumer(AsyncWebsocketConsumer):
         ).exists() or Conversation.objects.filter(id=conversation_id, dietitian_id=user_id).exists()
 
     @database_sync_to_async
-    def save_message(self, user_id, conversation_id, content):
+    def save_message(self, user_id, conversation_id, content, ip_address=None, user_agent=''):
         from django.contrib.auth.models import User
         from .models import Conversation, ChatMessage, Notification
         sender = User.objects.select_related('profile').get(id=user_id)
         conv = Conversation.objects.select_related('user', 'user__profile', 'dietitian', 'dietitian__profile').get(id=conversation_id)
         msg = ChatMessage.objects.create(conversation=conv, sender=sender, content=content)
+        log_activity(
+            user=sender,
+            action='CONSULTATION_MESSAGE',
+            description='Sent a consultation message.',
+            related_table='chat_messages',
+            related_record_id=msg.id,
+            ip_address=ip_address,
+            user_agent=user_agent,
+        )
         conv.last_message_at = timezone.now()
         conv.save(update_fields=['last_message_at'])
 

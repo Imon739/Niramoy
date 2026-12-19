@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.utils import timezone
 from config.feature_flags import FEATURE_FROZEN_MESSAGE, is_feature_frozen
 from modules.accounts.views import get_base_context, role_required
+from modules.accounts.activity_logger import log_activity
 from .models import Conversation, ChatMessage, Notification
 
 
@@ -71,9 +72,17 @@ def _chat_page(request, active_page):
         if active_conv:
             content = request.POST.get('content', '').strip()
             if content:
-                ChatMessage.objects.create(conversation=active_conv, sender=user, content=content)
+                message = ChatMessage.objects.create(conversation=active_conv, sender=user, content=content)
                 active_conv.last_message_at = timezone.now()
                 active_conv.save(update_fields=['last_message_at'])
+                log_activity(
+                    user=user,
+                    action='CONSULTATION_MESSAGE',
+                    description='Sent a consultation message.',
+                    related_table='chat_messages',
+                    related_record_id=message.id,
+                    request=request,
+                )
                 recipient = active_conv.dietitian if user == active_conv.user else active_conv.user
                 if not is_feature_frozen('realtime_notifications'):
                     Notification.objects.create(

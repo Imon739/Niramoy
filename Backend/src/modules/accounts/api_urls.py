@@ -14,5 +14,6 @@ urlpatterns = [
     path('me/', api_views.CurrentUserAPIView.as_view(), name='api-me'),
     path('health-profile/', api_views.HealthProfileAPIView.as_view(), name='api-health-profile'),
     path('activity-history/', api_views.ActivityHistoryAPIView.as_view(), name='api-activity-history'),
+    path('admin/activity-history/', api_views.AdminActivityHistoryAPIView.as_view(), name='api-admin-activity-history'),
     path('', include(router.urls)),
 ]

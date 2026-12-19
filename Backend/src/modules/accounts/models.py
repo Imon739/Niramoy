@@ -101,7 +101,11 @@ class ActivityLog(models.Model):
         related_name='activity_logs'
     )
 
-    action = models.CharField(max_length=100)
+    username = models.CharField(max_length=150, blank=True)
+    email = models.EmailField(blank=True)
+    full_name = models.CharField(max_length=150, blank=True)
+    user_role = models.CharField(max_length=20, blank=True, db_index=True)
+    action = models.CharField(max_length=100, db_index=True)
 
     description = models.TextField()
 
@@ -115,13 +119,16 @@ class ActivityLog(models.Model):
         blank=True
     )
 
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.TextField(blank=True)
+
     created_at = models.DateTimeField(
         auto_now_add=True,
         db_index=True
     )
 
     def __str__(self):
-        return f"{self.user} - {self.action}"
+        return f"{self.username or self.user_id or 'Anonymous'} - {self.action}"
 
     class Meta:
         db_table = 'activity_logs'

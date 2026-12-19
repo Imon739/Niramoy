@@ -8,6 +8,8 @@ from django.core.management import call_command
 from django.contrib.auth.models import User
 from config.asgi import application
 from modules.accounts.models import UserProfile, HealthProfile, DietitianProfile
+from modules.accounts.models import ActivityLog
+from modules.accounts.activity_logger import log_activity
 from modules.accounts.adapters import NiramoySocialAccountAdapter, get_redirect_url_for_user, resolve_role_for_email
 from modules.blog.models import BlogPost
 from modules.communication.models import Conversation, ChatMessage
@@ -286,3 +288,155 @@ class NiramoyWorkflowTests(TestCase):
         self.assertEqual(u.profile.role, 'dietitian')
         self.assertTrue(DietitianProfile.objects.filter(user=u).exists())
         self.assertEqual(get_redirect_url_for_user(u), reverse('accounts:pending_approval'))
+
+
+class ActivityTrackingTests(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username='audit_user',
+            email='audit@example.com',
+            password='AuditPass123',
+        )
+        UserProfile.objects.create(user=self.user, role='user', full_name='Audit User')
+        HealthProfile.objects.create(user=self.user)
+        self.admin = User.objects.create_user(
+            username='audit_admin',
+            email='audit-admin@example.com',
+            password='AuditPass123',
+        )
+        UserProfile.objects.create(user=self.admin, role='admin', full_name='Audit Admin')
+        self.dietitian = User.objects.create_user(
+            username='audit_dietitian',
+            email='audit-dietitian@example.com',
+            password='AuditPass123',
+        )
+        UserProfile.objects.create(
+            user=self.dietitian,
+            role='dietitian',
+            full_name='Audit Dietitian',
+        )
+
+    def test_registration_login_logout_and_failed_login_are_logged(self):
+        response = self.client.post(reverse('accounts:register'), {
+            'name': 'New Audit User',
+            'email': 'new.audit@example.com',
+            'password': 'StrongPass123',
+            'password_confirm': 'StrongPass123',
+            'role': 'user',
+        })
+        self.assertEqual(response.status_code, 302)
+        registered_user = User.objects.get(email='new.audit@example.com')
+
+        registration = ActivityLog.objects.get(user=registered_user, action='REGISTER')
+        self.assertEqual(registration.user_role, 'USER')
+        self.assertEqual(registration.username, registered_user.username)
+        self.assertEqual(registration.full_name, 'New Audit User')
+        self.assertNotIn('StrongPass123', registration.description)
+        self.assertTrue(ActivityLog.objects.filter(user=registered_user, action='LOGIN').exists())
+
+        self.client.get(reverse('accounts:logout'))
+        self.client.post(reverse('accounts:login'), {
+            'email': registered_user.email,
+            'password': 'StrongPass123',
+        })
+        self.assertTrue(ActivityLog.objects.filter(user=registered_user, action='LOGOUT').exists())
+        self.assertEqual(ActivityLog.objects.filter(user=registered_user, action='LOGIN').count(), 2)
+
+        self.client.get(reverse('accounts:logout'))
+        self.client.post(reverse('accounts:login'), {
+            'email': registered_user.email,
+            'password': 'wrong-password',
+        })
+        failed_login = ActivityLog.objects.get(action='LOGIN_FAILED')
+        self.assertIsNone(failed_login.user_id)
+        self.assertEqual(failed_login.email, '')
+        self.assertNotIn('wrong-password', failed_login.description)
+
+    def test_history_is_self_scoped_and_system_audit_is_admin_only(self):
+        log_activity(
+            user=self.user,
+            action='MEAL_CREATE',
+            description='Logged a meal entry.',
+            related_table='meal_entries',
+            related_record_id=7,
+        )
+        log_activity(
+            user=self.admin,
+            action='USER_ACTIVATE',
+            description='Changed a user account activation status.',
+            related_table='auth_user',
+            related_record_id=self.user.id,
+        )
+
+        self.client.force_login(self.user)
+        own_history = self.client.get('/api/auth/activity-history/')
+        self.assertEqual(own_history.status_code, 200)
+        self.assertTrue(all(row['username'] == self.user.username for row in own_history.json()))
+        self.assertEqual(self.client.get('/api/auth/admin/activity-history/').status_code, 403)
+
+        self.client.force_login(self.dietitian)
+        self.assertEqual(self.client.get('/api/auth/admin/activity-history/').status_code, 403)
+
+        self.client.force_login(self.admin)
+        admin_history = self.client.get(
+            '/api/auth/admin/activity-history/?username=audit_admin&role=ADMIN&action=USER_ACTIVATE'
+        )
+        self.assertEqual(admin_history.status_code, 200)
+        self.assertEqual(len(admin_history.json()['results']), 1)
+        self.assertEqual(admin_history.json()['results'][0]['user_id'], self.admin.id)
+        self.assertEqual(admin_history.json()['stats']['total_activities'], 5)
+
+    @override_settings(FROZEN_FEATURES={'health_profile': False})
+    def test_profile_and_health_profile_updates_are_logged_without_values(self):
+        self.client.force_login(self.user)
+        response = self.client.put(
+            '/api/auth/me/',
+            {'full_name': 'Updated Audit User'},
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(ActivityLog.objects.filter(
+            user=self.user, action='PROFILE_UPDATE', related_table='user_profiles'
+        ).exists())
+
+        response = self.client.put(
+            '/api/auth/health-profile/',
+            {'weight_kg': 74.2, 'allergies': 'private health value'},
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 200)
+        activity = ActivityLog.objects.get(user=self.user, action='HEALTH_PROFILE_UPDATE')
+        self.assertNotIn('74.2', activity.description)
+        self.assertNotIn('private health value', activity.description)
+
+    @override_settings(FROZEN_FEATURES={'health_tracking': False})
+    def test_water_crud_actions_create_audit_entries(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            '/api/water/',
+            {'amount_ml': 300, 'date': '2026-12-20'},
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 201)
+        record_id = response.json()['id']
+
+        response = self.client.put(
+            f'/api/water/{record_id}/',
+            {'amount_ml': 450, 'date': '2026-12-20'},
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 200)
+
+        response = self.client.delete(f'/api/water/{record_id}/')
+        self.assertEqual(response.status_code, 204)
+        actions = list(ActivityLog.objects.filter(
+            user=self.user,
+            related_table='water_intakes',
+            related_record_id=record_id,
+        ).values_list('action', flat=True))
+        self.assertEqual(set(actions), {
+            'WATER_INTAKE_DELETE',
+            'WATER_INTAKE_UPDATE',
+            'WATER_INTAKE_CREATE',
+        })

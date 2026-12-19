@@ -6,6 +6,7 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 from config.feature_flags import is_feature_frozen
 from modules.accounts.views import get_base_context, role_required
+from modules.accounts.activity_logger import log_activity
 from modules.communication.models import Notification
 from .models import DietPlan, DietPlanMeal, MealCompletion
 
@@ -64,6 +65,14 @@ def toggle_meal_completion_view(request, meal_id):
             comp.is_completed = not comp.is_completed
             comp.completed_at = timezone.now() if comp.is_completed else None
             comp.save()
+        log_activity(
+            user=request.user,
+            action='MEAL_COMPLETION_UPDATE' if not created else 'MEAL_COMPLETION_CREATE',
+            description='Updated planned meal completion.',
+            related_table='meal_completions',
+            related_record_id=comp.id,
+            request=request,
+        )
     return redirect('nutrition:nutrition')
 
 
@@ -74,14 +83,33 @@ def meal_plans_view(request):
         action = request.POST.get('action', 'draft')
         plan_id = request.POST.get('plan_id')
         if action == 'delete' and plan_id:
-            DietPlan.objects.filter(id=plan_id, dietitian=request.user).delete()
-            messages.success(request, 'Meal plan deleted.')
+            plan = DietPlan.objects.filter(id=plan_id, dietitian=request.user).first()
+            if plan:
+                plan_id = plan.id
+                plan.delete()
+                log_activity(
+                    user=request.user,
+                    action='DIET_PLAN_DELETE',
+                    description='Deleted a diet plan.',
+                    related_table='diet_plans',
+                    related_record_id=plan_id,
+                    request=request,
+                )
+                messages.success(request, 'Meal plan deleted.')
             return redirect('nutrition:meal_plans')
 
         if action == 'toggle_status' and plan_id:
             plan = get_object_or_404(DietPlan, id=plan_id, dietitian=request.user)
             plan.status = 'completed' if plan.status == 'active' else 'active'
             plan.save()
+            log_activity(
+                user=request.user,
+                action='DIET_PLAN_UPDATE',
+                description='Updated diet plan status.',
+                related_table='diet_plans',
+                related_record_id=plan.id,
+                request=request,
+            )
             messages.success(request, f'Plan status updated to {plan.get_status_display()}.')
             return redirect('nutrition:meal_plans')
 
@@ -105,6 +133,7 @@ def meal_plans_view(request):
             plan.status = status_val
             plan.save()
             plan.meals.all().delete()
+            plan_action = 'DIET_PLAN_UPDATE'
         else:
             plan = DietPlan.objects.create(
                 title=title,
@@ -115,6 +144,25 @@ def meal_plans_view(request):
                 daily_calorie_target=target,
                 notes=instructions,
                 status=status_val,
+            )
+            plan_action = 'DIET_PLAN_CREATE'
+
+        log_activity(
+            user=request.user,
+            action=plan_action,
+            description='Saved a diet plan.',
+            related_table='diet_plans',
+            related_record_id=plan.id,
+            request=request,
+        )
+        if status_val == 'active' and assigned_user:
+            log_activity(
+                user=request.user,
+                action='DIET_PLAN_ASSIGN',
+                description='Assigned a diet plan to a user.',
+                related_table='diet_plans',
+                related_record_id=plan.id,
+                request=request,
             )
 
         meal_specs = [

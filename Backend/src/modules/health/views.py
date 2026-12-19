@@ -12,6 +12,7 @@ from config.feature_flags import (
 )
 from modules.accounts.models import HealthProfile, DietitianProfile, UserProfile
 from modules.accounts.views import get_base_context, role_required
+from modules.accounts.activity_logger import log_activity
 from modules.nutrition.models import DietPlan
 from .models import Food, MealEntry, WaterIntake, SleepRecord, WeightRecord
 
@@ -161,7 +162,16 @@ def user_dashboard_view(request):
 @role_required('user')
 def health_profile_view(request):
     ctx = get_base_context(request, 'Health Profile')
-    hp, _ = HealthProfile.objects.get_or_create(user=request.user)
+    hp, created = HealthProfile.objects.get_or_create(user=request.user)
+    if created:
+        log_activity(
+            user=request.user,
+            action='HEALTH_PROFILE_CREATE',
+            description='Created health profile.',
+            related_table='health_profiles',
+            related_record_id=hp.id,
+            request=request,
+        )
     profile = request.user.profile
 
     if request.method == 'POST':
@@ -179,6 +189,14 @@ def health_profile_view(request):
         if gender in ('male', 'female', 'other'):
             profile.gender = gender
         profile.save()
+        log_activity(
+            user=request.user,
+            action='HEALTH_PROFILE_UPDATE',
+            description='Updated health profile.',
+            related_table='health_profiles',
+            related_record_id=hp.id,
+            request=request,
+        )
         messages.success(request, 'Health profile saved successfully.')
         return redirect('health:health_profile')
 
@@ -256,6 +274,14 @@ def add_meal_view(request):
                 fat_g=10.0,
                 created_by=request.user,
             )
+            log_activity(
+                user=request.user,
+                action='FOOD_CREATE',
+                description='Added a custom food item.',
+                related_table='foods',
+                related_record_id=food.id,
+                request=request,
+            )
 
         if meal_id and meal_id.isdigit():
             entry = MealEntry.objects.filter(id=int(meal_id), user=request.user).first()
@@ -266,6 +292,14 @@ def add_meal_view(request):
                 entry.notes = qty_str
                 entry.save()
                 MealEntry.objects.filter(id=entry.id).update(calories=calories_val)
+                log_activity(
+                    user=request.user,
+                    action='MEAL_UPDATE',
+                    description='Updated a meal entry.',
+                    related_table='meal_entries',
+                    related_record_id=entry.id,
+                    request=request,
+                )
                 messages.success(request, f"Updated {food.name} ({round(calories_val)} kcal).")
                 return redirect('health:meal_tracking')
 
@@ -280,6 +314,14 @@ def add_meal_view(request):
             notes=qty_str,
         )
         MealEntry.objects.filter(id=entry.id).update(calories=calories_val)
+        log_activity(
+            user=request.user,
+            action='MEAL_CREATE',
+            description='Logged a meal entry.',
+            related_table='meal_entries',
+            related_record_id=entry.id,
+            request=request,
+        )
         messages.success(request, f"Logged {food.name} ({round(calories_val)} kcal).")
     return redirect('health:meal_tracking')
 
@@ -287,8 +329,19 @@ def add_meal_view(request):
 @role_required('user')
 def delete_meal_view(request, meal_id):
     if request.method == 'POST':
-        MealEntry.objects.filter(id=meal_id, user=request.user).delete()
-        messages.success(request, 'Meal entry deleted.')
+        entry = MealEntry.objects.filter(id=meal_id, user=request.user).first()
+        if entry:
+            entry_id = entry.id
+            entry.delete()
+            log_activity(
+                user=request.user,
+                action='MEAL_DELETE',
+                description='Deleted a meal entry.',
+                related_table='meal_entries',
+                related_record_id=entry_id,
+                request=request,
+            )
+            messages.success(request, 'Meal entry deleted.')
     return redirect('health:meal_tracking')
 
 
@@ -298,11 +351,19 @@ def water_tracking_view(request):
     today = timezone.localdate()
     if request.method == 'POST':
         amount = int(request.POST.get('amount_ml') or 250)
-        WaterIntake.objects.create(
+        intake = WaterIntake.objects.create(
             user=request.user,
             amount_ml=amount,
             date=today,
             time=timezone.localtime().time(),
+        )
+        log_activity(
+            user=request.user,
+            action='WATER_INTAKE_CREATE',
+            description='Recorded water intake.',
+            related_table='water_intakes',
+            related_record_id=intake.id,
+            request=request,
         )
         messages.success(request, f'Added {amount} ml of water.')
         return redirect('health:water_tracking')
@@ -329,13 +390,21 @@ def sleep_tracking_view(request):
         quality = request.POST.get('quality', 'good')
         wake_dt = timezone.now()
         sleep_dt = wake_dt - timedelta(hours=hours)
-        SleepRecord.objects.create(
+        record = SleepRecord.objects.create(
             user=request.user,
             date=today,
             sleep_time=sleep_dt,
             wake_time=wake_dt,
             duration_hours=hours,
             quality=quality,
+        )
+        log_activity(
+            user=request.user,
+            action='SLEEP_RECORD_CREATE',
+            description='Recorded sleep.',
+            related_table='sleep_records',
+            related_record_id=record.id,
+            request=request,
         )
         messages.success(request, f'Logged {hours} hours of sleep.')
         return redirect('health:sleep_tracking')
@@ -360,8 +429,16 @@ def weight_tracking_view(request):
     today = timezone.localdate()
     if request.method == 'POST':
         w = float(request.POST.get('weight_kg') or 72.0)
-        WeightRecord.objects.create(user=request.user, weight_kg=w, date=today)
+        record = WeightRecord.objects.create(user=request.user, weight_kg=w, date=today)
         HealthProfile.objects.filter(user=request.user).update(weight_kg=w)
+        log_activity(
+            user=request.user,
+            action='WEIGHT_RECORD_CREATE',
+            description='Recorded a weight measurement.',
+            related_table='weight_records',
+            related_record_id=record.id,
+            request=request,
+        )
         messages.success(request, f'Recorded weight: {w} kg.')
         return redirect('health:weight_tracking')
 
@@ -446,8 +523,19 @@ def food_database_view(request):
         action = request.POST.get('action', 'add')
         food_id = request.POST.get('food_id')
         if action == 'delete' and food_id:
-            Food.objects.filter(id=food_id).delete()
-            messages.success(request, 'Food item deleted.')
+            food = Food.objects.filter(id=food_id).first()
+            if food:
+                food_pk = food.id
+                food.delete()
+                log_activity(
+                    user=request.user,
+                    action='FOOD_DELETE',
+                    description='Removed a food database item.',
+                    related_table='foods',
+                    related_record_id=food_pk,
+                    request=request,
+                )
+                messages.success(request, 'Food item deleted.')
         elif food_id and food_id.isdigit():
             food = get_object_or_404(Food, id=int(food_id))
             food.name = request.POST.get('name', food.name).strip()
@@ -458,9 +546,17 @@ def food_database_view(request):
             food.fat_g = float(request.POST.get('fat') or 0)
             food.fiber_g = float(request.POST.get('fiber') or 0)
             food.save()
+            log_activity(
+                user=request.user,
+                action='FOOD_UPDATE',
+                description='Updated a food database item.',
+                related_table='foods',
+                related_record_id=food.id,
+                request=request,
+            )
             messages.success(request, f'Updated "{food.name}".')
         else:
-            Food.objects.create(
+            food = Food.objects.create(
                 name=request.POST.get('name', '').strip(),
                 category=request.POST.get('category', 'other').lower(),
                 calories_per_100g=float(request.POST.get('calories') or 100),
@@ -470,6 +566,14 @@ def food_database_view(request):
                 fiber_g=float(request.POST.get('fiber') or 0),
                 is_common=True,
                 created_by=request.user,
+            )
+            log_activity(
+                user=request.user,
+                action='FOOD_CREATE',
+                description='Added a food database item.',
+                related_table='foods',
+                related_record_id=food.id,
+                request=request,
             )
             messages.success(request, 'Food item added to database.')
         return redirect('health:food_database')
