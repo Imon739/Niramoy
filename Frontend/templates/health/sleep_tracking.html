@@ -1,0 +1,80 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load static %}
+
+{% block title %}Sleep Tracking – Niramoy{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-heading">
+  <div>
+    <h1>Sleep Tracking</h1>
+    <p>Understand your sleep and improve your recovery.</p>
+  </div>
+  <button class="btn btn-primary" onclick="document.getElementById('sleep-modal').style.display='grid'">
+    {% include 'includes/icons.html' with icon='plus' size=17 %} Log sleep
+  </button>
+</div>
+
+<div class="tracker-grid">
+  <section class="card tracker-hero">
+    <span class="iconbox purple">{% include 'includes/icons.html' with icon='moon' size=28 %}</span>
+    <p>Last recorded sleep</p>
+    <h2>{{ sleep_hours }} hours</h2>
+    <p>Daily target: {{ sleep_goal }} hours</p>
+    <div class="progress"><span style="width: {{ sleep_percent }}%; background: #7c6be8"></span></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><h2>Weekly trend</h2><p>Your last 7 days</p></div></div>
+    <div class="chart-wrap">
+      <svg viewBox="0 0 560 165" preserveAspectRatio="none" class="line-chart">
+        <line x1="0" x2="560" y1="25" y2="25" stroke="#e9eeec" stroke-dasharray="4 5"/>
+        <line x1="0" x2="560" y1="60" y2="60" stroke="#e9eeec" stroke-dasharray="4 5"/>
+        <line x1="0" x2="560" y1="95" y2="95" stroke="#e9eeec" stroke-dasharray="4 5"/>
+        <line x1="0" x2="560" y1="130" y2="130" stroke="#e9eeec" stroke-dasharray="4 5"/>
+        <polyline points="10,90 95,70 180,85 265,55 350,65 435,45 550,60" fill="none" stroke="#7c6be8" stroke-width="3"/>
+      </svg>
+      <div class="chart-labels"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+    </div>
+  </section>
+</div>
+
+<section class="card" style="padding:20px">
+  <div class="card-head"><div><h2>Recent history</h2><p>Your latest recorded entries</p></div></div>
+  <div class="history-list" style="margin-top:12px">
+    {% for entry in history %}
+    <div>
+      <span class="iconbox soft">{% include 'includes/icons.html' with icon='calendar' size=18 %}</span>
+      <p><b>{{ entry.date|date:"l, M d" }}</b><small>Quality: {{ entry.get_quality_display }}</small></p>
+      <strong>{{ entry.duration_hours }} hours</strong>
+    </div>
+    {% empty %}
+    <div class="empty-state">No sleep records yet. Click "Log sleep" to add an entry.</div>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="modal-backdrop" id="sleep-modal" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-head">
+      <div><h2>Log sleep</h2><p>Record your sleep duration and quality.</p></div>
+      <button onclick="document.getElementById('sleep-modal').style.display='none'">{% include 'includes/icons.html' with icon='close' %}</button>
+    </div>
+    <form method="post" class="form-grid">
+      {% csrf_token %}
+      <label>Duration (hours)<input name="duration_hours" type="number" step="0.5" min="1" max="24" value="7.5" required></label>
+      <label>Quality
+        <select name="quality">
+          <option value="excellent">Excellent</option>
+          <option value="good" selected>Good</option>
+          <option value="fair">Fair</option>
+          <option value="poor">Poor</option>
+        </select>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="document.getElementById('sleep-modal').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save sleep</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

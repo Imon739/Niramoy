@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% load static socialaccount %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/auth.css' %}">
+{% endblock %}
+
+{% block title %}Sign In – Niramoy{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <!-- Left brand panel -->
+  <div class="auth-brand">
+    <a href="{% url 'accounts:home' %}" class="logo logo-panel" aria-label="NIRAMOY Home">
+      <img src="{% static 'images/niramoy-logo.png' %}" alt="NIRAMOY">
+    </a>
+    <div>
+      <span>SMARTER HEALTH, EVERY DAY</span>
+      <h1>Build healthier habits.<br>Live with more energy.</h1>
+      <p>Personalized nutrition guidance, professional support, and simple tracking—all in one place.</p>
+    </div>
+    <small>Trusted healthcare &amp; diet management platform</small>
+  </div>
+
+  <!-- Right form panel -->
+  <div class="auth-panel">
+    <form class="auth-form" method="post" action="{% url 'accounts:login' %}" id="login-form">
+      {% csrf_token %}
+      <a href="{% url 'accounts:home' %}" class="logo" aria-label="NIRAMOY Home">
+        <img src="{% static 'images/niramoy-logo.png' %}" alt="NIRAMOY">
+      </a>
+
+      <div>
+        <h2>Welcome back</h2>
+        <p>Sign in with your account credentials or Google.</p>
+      </div>
+
+      {% if messages %}
+      <div class="auth-alerts">
+        {% for message in messages %}
+        <p class="form-error">{{ message }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if error_message %}
+      <p class="form-error">{{ error_message }}</p>
+      {% endif %}
+
+      <label>Email address
+        <input name="email" type="email" required id="login-email" placeholder="you@example.com" autocomplete="email">
+      </label>
+
+      <label>Password
+        <input name="password" type="password" required id="login-password" placeholder="Enter your password" autocomplete="current-password">
+      </label>
+
+      <div class="auth-options">
+        <label class="check-label"><input type="checkbox" name="remember"> Remember me</label>
+        <a href="{% url 'accounts:register' %}">Need an account?</a>
+      </div>
+
+      <button type="submit" class="btn btn-primary full-btn" id="login-submit">
+        Sign in
+        {% include 'includes/icons.html' with icon='arrow' size=18 %}
+      </button>
+
+      <div class="or">OR</div>
+
+      <a href="{% provider_login_url 'google' %}" class="btn btn-google full-btn" id="google-login-btn">
+        <svg class="google-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+        </svg>
+        <span class="google-btn-text">Continue with Google</span>
+      </a>
+
+      <p class="auth-switch">
+        Don't have an account?
+        <a href="{% url 'accounts:register' %}">Create account</a>
+      </p>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('google-login-btn')?.addEventListener('click', function () {
+  this.classList.add('is-loading');
+  var txt = this.querySelector('.google-btn-text');
+  if (txt) txt.textContent = 'Redirecting to Google...';
+});
+</script>
+{% endblock %}
